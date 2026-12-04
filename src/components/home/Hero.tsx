@@ -137,7 +137,7 @@ export function Hero({ stats }: { stats: { k: string; v: number }[] }) {
       <div className="container-x relative flex flex-1 items-end pt-40 pb-8 max-sm:pt-24 max-sm:pb-5 sm:items-center sm:py-14">
         <div className="grid w-full grid-cols-1 items-end gap-10 xl:grid-cols-[1.25fr_1fr]">
           <div>
-            <m.p className="eyebrow !text-sun-300" initial={{ opacity: 0, y: 10 }} animate={{ opacity: 1, y: 0 }} transition={{ delay: 0.3 }}>
+            <m.p className="eyebrow !text-sun-300 max-sm:!text-white max-sm:drop-shadow-[0_1px_6px_rgba(0,0,0,0.6)]" initial={{ opacity: 0, y: 10 }} animate={{ opacity: 1, y: 0 }} transition={{ delay: 0.3 }}>
               B2B solar supply · Chennai, Tamil Nadu
             </m.p>
             <h1 className="mt-3 text-[2.6rem] leading-[1.02] font-semibold drop-shadow-[0_4px_24px_rgba(0,0,0,0.45)] sm:mt-4 sm:text-6xl lg:text-[4.6rem]">
