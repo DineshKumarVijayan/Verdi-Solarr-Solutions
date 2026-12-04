@@ -4,7 +4,7 @@ import { Link } from "react-router";
 import { formatPaise } from "../../../shared/money";
 import type { AdminDashboard, MyDay } from "../../../shared/types";
 import { MyDayCard } from "./MyDay";
-import { Spinner } from "../../components/ui";
+import { Spinner, useToast } from "../../components/ui";
 import { api, ApiError } from "../../lib/api";
 import { useRefreshOnReturn } from "../../lib/refresh";
 import { useAdmin } from "./AdminLayout";
@@ -36,6 +36,7 @@ const dt = (s: string) => new Date(s).toLocaleString("en-IN", { dateStyle: "medi
 
 export default function Dashboard() {
   const admin = useAdmin();
+  const toast = useToast();
   const [d, setD] = useState<AdminDashboard | null>(null);
   const [err, setErr] = useState<string | null>(null);
   const [day, setDay] = useState<MyDay | null>(null);
@@ -46,8 +47,8 @@ export default function Dashboard() {
       .catch((e: ApiError) => setErr(e.message));
     api<MyDay>("/api/admin/my-day")
       .then(setDay)
-      .catch(() => undefined);
-  }, [tick]);
+      .catch((e: ApiError) => toast(`Couldn’t load “My day”. ${e.message}`, "error"));
+  }, [tick, toast]);
   useRefreshOnReturn(() => setTick((t) => t + 1)); // My day and counts stay current when the tab is left open
 
   if (err) return <p className="container-x py-10 text-danger">{err}</p>;

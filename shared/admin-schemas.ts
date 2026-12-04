@@ -1,5 +1,5 @@
 import { z } from "zod";
-import { EnquiryCustomerSchema, MAX_PAISE } from "./schemas";
+import { EnquiryCustomerSchema, MAX_PAISE, mobileField } from "./schemas";
 
 // ======================================================================
 // Admin content management
@@ -205,17 +205,7 @@ export const AdminUserInputSchema = z
     displayName: optText(80),
     role: z.enum(["owner", "admin", "price_editor", "viewer"]),
     isActive: z.boolean().default(true),
-    mobile: z
-      .string()
-      .trim()
-      .transform((v, ctx) => {
-        const n = normaliseMobile(v);
-        if (!n) {
-          ctx.addIssue({ code: "custom", message: "Enter a valid 10-digit Indian mobile number" });
-          return z.NEVER;
-        }
-        return n;
-      }),
+    mobile: mobileField,
     /** Required when creating; when editing, empty = keep the current password. */
     password: z
       .string()
@@ -232,17 +222,7 @@ export const AdminUserInputSchema = z
 import { formatMobile, normaliseMobile } from "./mobile";
 export { formatMobile, normaliseMobile };
 
-const mobile = z
-  .string()
-  .trim()
-  .transform((v, ctx) => {
-    const n = normaliseMobile(v);
-    if (!n) {
-      ctx.addIssue({ code: "custom", message: "Enter a valid 10-digit Indian mobile number" });
-      return z.NEVER;
-    }
-    return n;
-  });
+const mobile = mobileField;
 
 export const PASSWORD_MIN = 8;
 const password = z.string().min(PASSWORD_MIN, `Use at least ${PASSWORD_MIN} characters`).max(128, "Password is too long");
@@ -323,7 +303,7 @@ export const StaffEnquirySchema = z
   .object({
     source: z.enum(["phone", "whatsapp", "visit"]),
     name: z.string().trim().min(2, "Enter the customer's name").max(80),
-    mobile: z.string().trim().regex(/^\+?\d[\d\s-]{8,15}\d$/, "Enter a valid mobile number"),
+    mobile: mobileField,
     business: z.string().trim().max(120).optional().default(""),
     location: z.string().trim().min(2, "Enter the customer's location").max(120),
     need: z.string().trim().max(1000).optional().default(""),

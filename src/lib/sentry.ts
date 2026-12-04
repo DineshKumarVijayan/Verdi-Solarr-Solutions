@@ -51,3 +51,15 @@ export function startSentry() {
   if (document.readyState === "complete") void go();
   else window.addEventListener("load", () => void go(), { once: true });
 }
+
+/**
+ * Report a handled failure that people would otherwise never hear about (e.g. an enquiry that could not be
+ * saved). Network blips are skipped: they are the visitor's connection, not a fault we can fix.
+ */
+export function reportError(err: unknown, context: string): void {
+  if (!DSN || typeof window === "undefined") return;
+  const status = (err as { status?: number } | null)?.status;
+  if (status === 0) return;
+  const e = err instanceof Error ? err : new Error(String(err));
+  void import("@sentry/react").then((Sentry) => Sentry.captureException(e, { tags: { context }, extra: { status } })).catch(() => undefined);
+}

@@ -1,5 +1,7 @@
 import { describe, expect, it } from "vitest";
-import { BrandInputSchema, normaliseMobile, ProductInputSchema, RegisterSchema, slugify, specKeyFrom } from "../../shared/admin-schemas";
+import { BrandInputSchema, normaliseMobile, ProductInputSchema, RegisterSchema, slugify, specKeyFrom, StaffEnquirySchema } from "../../shared/admin-schemas";
+import { EnquiryCustomerSchema } from "../../shared/schemas";
+import { validMobileInput } from "../../shared/mobile";
 import { sniff } from "../../worker/content";
 import { hashPassword, ITERATIONS, randomToken, sha256Hex, timingSafeEqual, verifyPassword } from "../../worker/crypto";
 // @ts-expect-error plain JS setup-script helper
@@ -69,6 +71,24 @@ describe("account & catalogue input validation", () => {
     expect(normaliseMobile("09876543210")).toBe("919876543210");
     expect(normaliseMobile("12345")).toBeNull();
     expect(normaliseMobile("5876543210")).toBeNull();
+  });
+  it("rejects placeholder mobiles typed into forms but keeps sign-in lookups unchanged", () => {
+    for (const bad of ["1111111111", "0000000000", "9999999999", "6666666666", "12345 67890", "+1 415 555 0100", "98765"]) expect(validMobileInput(bad)).toBeNull();
+    expect(validMobileInput("+91 98765 43210")).toBe("919876543210");
+    expect(validMobileInput("9000000001")).toBe("919000000001");
+    expect(normaliseMobile("9999999999")).toBe("919999999999"); // existing accounts can still sign in
+  });
+  it("enquiry forms (customer and staff) need a real Indian mobile and store it normalised", () => {
+    const base = { name: "Ravi", business: "", location: "Chennai", comments: "" };
+    expect(EnquiryCustomerSchema.safeParse({ ...base, mobile: "1111111111" }).success).toBe(false);
+    expect(EnquiryCustomerSchema.safeParse({ ...base, mobile: "9999999999" }).success).toBe(false);
+    const ok = EnquiryCustomerSchema.safeParse({ ...base, mobile: "098765-43210" });
+    expect(ok.success && ok.data.mobile).toBe("919876543210");
+    expect(EnquiryCustomerSchema.safeParse({ ...base, mobile: ok.success ? ok.data.mobile : "" }).success).toBe(true); // server re-parses the normalised value
+    const staff = { source: "phone", name: "Ravi", location: "Chennai" };
+    expect(StaffEnquirySchema.safeParse({ ...staff, mobile: "1111111111" }).success).toBe(false);
+    const s2 = StaffEnquirySchema.safeParse({ ...staff, mobile: "+91 98765 43210" });
+    expect(s2.success && s2.data.mobile).toBe("919876543210");
   });
   it("registration requires a real mobile and an 8+ character password", () => {
     expect(RegisterSchema.safeParse({ name: "Ravi", mobile: "9876543210", password: "longenough" }).success).toBe(true);

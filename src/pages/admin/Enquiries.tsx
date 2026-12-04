@@ -41,7 +41,7 @@ export default function Enquiries() {
     if (!canManage(adminMe)) return;
     api<EnquiryStats>("/api/admin/enquiries/stats?period=year")
       .then((r) => setStaff(r.staff.map((x) => ({ id: x.id, name: x.name }))))
-      .catch(() => undefined);
+      .catch((e) => toastTop(`Couldn’t load the staff list, so enquiries can’t be reassigned right now. ${errorText(e)}`, "error"));
   }, [adminMe]);
 
   // select several enquiries and move them to one person (leave, resignation, rebalancing)

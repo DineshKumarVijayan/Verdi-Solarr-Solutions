@@ -390,7 +390,7 @@ function Editor({ id }: { id: number | null }) {
         setSettings(r.settings);
         if (id === null && r.settings.quoteValidDays) setCust((c) => ({ ...c, validDays: r.settings.quoteValidDays! }));
       })
-      .catch(() => undefined);
+      .catch((e) => toast(`Couldn’t load quotation settings, so defaults are used. ${errorText(e)}`, "error"));
     if (id === null) return;
     api<{ quote: Quote }>(`/api/admin/quotations/${id}`)
       .then((r) => load(r.quote))
