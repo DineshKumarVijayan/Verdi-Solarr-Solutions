@@ -1,0 +1,39 @@
+# Deploys the TEST site (verdi-solarr-test.verdi-solarr.workers.dev) from GitHub, so it can be done from any
+# device: GitHub → Actions → "deploy test site" → Run workflow. Runs the same checks as every push, then
+# `npm run deploy:test` (test database migrations + the verdi-solarr-test Worker). Production is never touched.
+#
+# Needs two repository secrets (Settings → Secrets and variables → Actions):
+#   CLOUDFLARE_API_TOKEN   token with Workers Scripts: Edit and D1: Edit on this account
+#   CLOUDFLARE_ACCOUNT_ID  the account ID shown on the Cloudflare dashboard
+name: deploy test site
+on:
+  workflow_dispatch:
+permissions:
+  contents: read
+concurrency:
+  group: deploy-test
+  cancel-in-progress: false
+jobs:
+  deploy:
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+    steps:
+      - name: Only from develop
+        if: github.ref != 'refs/heads/develop'
+        run: |
+          echo "Run this workflow from the develop branch." && exit 1
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+          cache: npm
+      - run: npm ci
+      - run: npm run typecheck
+      - run: npm test
+      - name: Deploy test site
+        run: npm run deploy:test
+        env:
+          CLOUDFLARE_API_TOKEN: ${{ secrets.CLOUDFLARE_API_TOKEN }}
+          CLOUDFLARE_ACCOUNT_ID: ${{ secrets.CLOUDFLARE_ACCOUNT_ID }}
+      - name: Check the site answers
+        run: curl -fsS https://verdi-solarr-test.verdi-solarr.workers.dev/api/health
