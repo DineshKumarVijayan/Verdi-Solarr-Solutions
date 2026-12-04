@@ -1,4 +1,5 @@
 import { z } from "zod";
+import { MOBILE_ERROR, validMobileInput } from "./mobile";
 
 /** Upper sanity bound: ₹10 crore per unit, expressed in paise. Guards against typos. */
 export const MAX_PAISE = 10_000_000_000;
@@ -47,13 +48,23 @@ export const RevalidateSchema = z
   .strict();
 export type RevalidateRequest = z.infer<typeof RevalidateSchema>;
 
+/** A mobile number typed into a form: validated and stored as 91XXXXXXXXXX (shown with formatMobile). */
+export const mobileField = z
+  .string()
+  .trim()
+  .transform((v, ctx) => {
+    const n = validMobileInput(v);
+    if (!n) {
+      ctx.addIssue({ code: "custom", message: MOBILE_ERROR });
+      return z.NEVER;
+    }
+    return n;
+  });
+
 export const EnquiryCustomerSchema = z.object({
   name: z.string().trim().min(2, "Please enter your name").max(80),
   business: z.string().trim().max(120).optional().default(""),
-  mobile: z
-    .string()
-    .trim()
-    .regex(/^\+?\d[\d\s-]{8,15}\d$/, "Enter a valid mobile number"),
+  mobile: mobileField,
   location: z.string().trim().min(2, "Please enter a delivery location").max(120),
   comments: z.string().trim().max(1000).optional().default(""),
 });

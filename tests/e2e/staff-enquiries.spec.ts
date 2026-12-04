@@ -49,7 +49,7 @@ test("the form checks the details in the browser first: no request is sent for i
   await page.locator("#le-mobile").fill("123");
   await page.getByTestId("le-save").click();
   await expect(page.getByText("Enter the customer's name")).toBeVisible();
-  await expect(page.getByText("Enter a valid mobile number")).toBeVisible();
+  await expect(page.getByText("Enter a valid 10-digit Indian mobile number")).toBeVisible();
   await expect(page.locator("#le-name")).toBeFocused();
   expect(posts).toEqual([]);
 });

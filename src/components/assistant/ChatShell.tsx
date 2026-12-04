@@ -164,7 +164,7 @@ export function ChatShell({
             role="dialog"
             aria-modal={!desktop}
             aria-labelledby={titleId}
-            className="fixed z-50 flex flex-col overflow-hidden border border-line bg-card shadow-[0_30px_80px_-20px_rgba(10,30,20,0.45)] max-lg:inset-x-0 max-lg:top-[6vh] max-lg:bottom-0 max-lg:rounded-t-[1.75rem] lg:right-24 lg:bottom-24 lg:h-[min(40rem,calc(100vh-8rem))] lg:w-[25rem] lg:origin-bottom-right lg:rounded-[1.75rem]"
+            className="fixed z-50 flex flex-col overflow-hidden border border-line bg-card shadow-[0_30px_80px_-20px_rgba(10,30,20,0.45)] max-lg:inset-x-0 max-lg:top-[6vh] max-lg:bottom-0 max-lg:rounded-t-[1.75rem] lg:right-24 lg:bottom-24 lg:h-[min(40rem,calc(100dvh-13rem))] lg:w-[25rem] lg:origin-bottom-right lg:rounded-[1.75rem]"
             initial={desktop ? { opacity: 0, scale: 0.9, y: 18 } : { y: "100%" }}
             animate={desktop ? { opacity: 1, scale: 1, y: 0 } : { y: 0 }}
             exit={desktop ? { opacity: 0, scale: 0.94, y: 12, transition: { duration: 0.18 } } : { y: "100%", transition: { duration: 0.25 } }}

@@ -10,6 +10,7 @@ import { buildEnquiryMessage, enquiryTotalPaise, whatsappUrl, type EnquiryLine }
 import { ProductVisual } from "../components/ProductVisual";
 import { Disclaimer, Modal, Spinner, useToast } from "../components/ui";
 import { api, ApiError } from "../lib/api";
+import { reportError } from "../lib/sentry";
 import { useBasket } from "../lib/basket";
 import { useCatalogue } from "../lib/catalogue";
 import { usePageMeta } from "../lib/seo";
@@ -40,6 +41,8 @@ export default function Enquiry() {
   const isPhone = useIsPhone();
   // The last enquiry saved to our records, so re-opening the same preview doesn't create duplicates.
   const [recorded, setRecorded] = useState<{ key: string; reference: string } | null>(null);
+  // Saving failed even after a retry: WhatsApp still opens, but the customer is told (and we are alerted).
+  const [saveFailed, setSaveFailed] = useState(false);
 
   // Signed-in customers: pre-fill empty fields from their profile.
   useEffect(() => {
@@ -58,13 +61,27 @@ export default function Enquiry() {
     const items = basket.lines.map((l) => ({ productId: l.productId, quantity: l.quantity }));
     const key = JSON.stringify([c, items, pricesVerified, account?.id ?? null]);
     if (recorded?.key === key) return recorded.reference;
-    try {
-      const r = await api<{ reference: string }>("/api/enquiries", { method: "POST", body: JSON.stringify({ customer: c, items, pricesVerified }) });
-      setRecorded({ key, reference: r.reference });
-      return r.reference;
-    } catch {
-      return undefined;
+    const body = JSON.stringify({ customer: c, items, pricesVerified });
+    // One automatic retry (same body, so the same one-time key: the server never saves it twice).
+    for (let attempt = 0; attempt < 2; attempt++) {
+      try {
+        const r = await api<{ reference: string }>("/api/enquiries", { method: "POST", body });
+        setRecorded({ key, reference: r.reference });
+        setSaveFailed(false);
+        return r.reference;
+      } catch (e) {
+        // A refusal (bad input, product gone) will not change on retry; a busy server or network blip might.
+        const retryable = !(e instanceof ApiError) || e.status === 0 || e.status >= 500 || e.status === 429;
+        if (attempt === 0 && retryable) {
+          await new Promise((r) => setTimeout(r, 1200));
+          continue;
+        }
+        setSaveFailed(true);
+        reportError(e, "enquiry save failed");
+        return undefined;
+      }
     }
+    return undefined;
   };
 
   // Any change to WHICH products are in the basket invalidates a previous price check.
@@ -105,7 +122,10 @@ export default function Enquiry() {
     const e: Errors = {};
     for (const i of r.error.issues) e[i.path[0] as keyof EnquiryCustomer] ??= i.message;
     setErrors(e);
-    document.getElementById(`f-${Object.keys(e)[0]}`)?.focus();
+    // Centre the first wrong field so the phone's bottom bar can't cover it or its message.
+    const first = document.getElementById(`f-${Object.keys(e)[0]}`);
+    first?.focus({ preventScroll: true });
+    first?.scrollIntoView({ block: "center", behavior: "smooth" });
     return null;
   };
 
@@ -458,6 +478,11 @@ export default function Enquiry() {
         {preview && (
           <>
             <p className="mb-3 text-xs text-muted">WhatsApp opens with this text and a reference number. You still press Send.</p>
+            {saveFailed && (
+              <p className="mb-3 rounded-lg bg-sun-100 px-3 py-2 text-xs" role="alert" data-testid="save-failed">
+                We couldn’t save a copy of this enquiry on our side, so it has no reference number. Your WhatsApp message still reaches us, so please send it.
+              </p>
+            )}
             {!preview.verified && <p className="mb-3 rounded-lg bg-sun-100 px-3 py-2 text-xs">Prices could not be verified just now, so this message lists products and quantities only.</p>}
             <pre className="rounded-2xl bg-[#e7f5df] p-4 font-sans text-sm leading-relaxed whitespace-pre-wrap text-ink" data-testid="m-message-preview">
               {preview.message}
@@ -487,6 +512,11 @@ export default function Enquiry() {
       >
         {preview && (
           <div className="p-5">
+            {saveFailed && (
+              <p className="mb-3 rounded-lg bg-sun-100 px-3 py-2 text-xs" role="alert" data-testid="save-failed">
+                We couldn’t save a copy of this enquiry on our side, so it has no reference number. Your WhatsApp message still reaches us, so please send it.
+              </p>
+            )}
             {!preview.verified && <p className="mb-3 rounded-lg bg-sun-100 px-3 py-2 text-xs">Prices could not be verified just now, so this message lists products and quantities only.</p>}
             <pre className="max-h-[55dvh] overflow-auto rounded-2xl bg-[#e7f5df] p-4 font-sans text-sm leading-relaxed whitespace-pre-wrap text-ink" data-testid="message-preview">
               {preview.message}

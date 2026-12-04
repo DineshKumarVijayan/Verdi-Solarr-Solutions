@@ -31,8 +31,8 @@ export default function AdminProducts() {
   }, [params]);
   useEffect(load, [load]);
   useEffect(() => {
-    api<{ brands: AdminBrand[] }>("/api/admin/brands").then((r) => setBrands(r.brands)).catch(() => undefined);
-    api<{ categories: AdminCategory[] }>("/api/admin/categories").then((r) => setCats(r.categories)).catch(() => undefined);
+    api<{ brands: AdminBrand[] }>("/api/admin/brands").then((r) => setBrands(r.brands)).catch((e) => toast(`Couldn’t load the brand filter. ${errorText(e)}`, "error"));
+    api<{ categories: AdminCategory[] }>("/api/admin/categories").then((r) => setCats(r.categories)).catch((e) => toast(`Couldn’t load the category filter. ${errorText(e)}`, "error"));
   }, []);
 
   const set = (k: string, v: string) =>

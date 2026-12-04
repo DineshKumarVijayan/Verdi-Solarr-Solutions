@@ -144,7 +144,7 @@ function CustomerModal({ id, onClose, onChanged }: { id: number; onClose: () => 
   useEffect(() => {
     api<LoyaltySettings>("/api/admin/loyalty")
       .then((r) => setRate(r.rateBasisPoints))
-      .catch(() => undefined);
+      .catch((e) => toast(`Couldn’t load the loyalty rate, so points from a sale can’t be worked out. ${errorText(e)}`, "error"));
   }, []);
   const salePaise = rupeesToPaise(sale);
   const salePts = salePaise && !Number.isNaN(salePaise) && rate != null ? loyaltyPoints(salePaise, rate) : null;
@@ -345,7 +345,7 @@ function LoyaltyRate() {
   useEffect(() => {
     api<LoyaltySettings>("/api/admin/loyalty")
       .then(setRate)
-      .catch(() => undefined);
+      .catch((e) => setErr(`Couldn’t load the loyalty rate. ${errorText(e)}`));
   }, []);
   if (!rate) return null;
   const save = async () => {
@@ -410,13 +410,17 @@ function LoyaltyRate() {
 /** Owner/admin: buyers who earned points but have not registered yet, with a WhatsApp invite. */
 function PendingPoints() {
   const admin = useAdmin();
+  const toast = useToast();
   const [rows, setRows] = useState<PendingReward[] | null>(null);
   useEffect(() => {
     if (!canManage(admin)) return;
     api<{ rows: PendingReward[] }>("/api/admin/loyalty/pending")
       .then((r) => setRows(r.rows))
-      .catch(() => undefined);
-  }, [admin]);
+      .catch((e) => {
+        setRows([]);
+        toast(`Couldn’t load points waiting to be claimed. ${errorText(e)}`, "error");
+      });
+  }, [admin, toast]);
   if (!rows || rows.length === 0) return null;
   return (
     <details className="mt-3 rounded-2xl border border-line bg-card p-3 text-sm" data-testid="pending-points">

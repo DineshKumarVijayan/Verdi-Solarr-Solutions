@@ -1,14 +1,14 @@
 import { AvailabilityCard } from "./Availability";
 import { useConfirm, useConfirmDiscard } from "../../components/confirm";
 import { ArrowDown, ArrowLeft, ArrowUp, ExternalLink, FileText, Plus, Save, Star, Trash2 } from "lucide-react";
-import { useEffect, useMemo, useRef, useState } from "react";
+import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import { Link, useNavigate, useParams } from "react-router";
 import { slugify, specKeyFrom } from "../../../shared/admin-schemas";
 import { formatPaise } from "../../../shared/money";
 import { GST_RATES, rupeesToPaise } from "../../../shared/schemas";
 import type { AdminBrand, AdminCategory, AdminMedia, AdminProductDetail, AdminSpec } from "../../../shared/types";
 import { Spinner, useToast } from "../../components/ui";
-import { api } from "../../lib/api";
+import { api, ApiError } from "../../lib/api";
 import { useCatalogue } from "../../lib/catalogue";
 import { useAdmin } from "./AdminLayout";
 import { canManage, errorText, FileDrop, fieldErrors, ReadOnlyNote, send, Toggle, uploadFile, useUnsavedWarning } from "./kit";
@@ -108,10 +108,18 @@ export default function ProductEditor() {
   // (a late response could overwrite media added in the meantime).
   const created = useRef<number | null>(null);
 
-  useEffect(() => {
-    api<{ brands: AdminBrand[] }>("/api/admin/brands").then((r) => setBrands(r.brands)).catch(() => undefined);
-    api<{ categories: AdminCategory[] }>("/api/admin/categories").then((r) => setCats(r.categories)).catch(() => undefined);
+  // Brands and categories fill the two required dropdowns; if they fail, say so and block saving.
+  const [listsError, setListsError] = useState<string | null>(null);
+  const loadLists = useCallback(() => {
+    setListsError(null);
+    Promise.all([api<{ brands: AdminBrand[] }>("/api/admin/brands"), api<{ categories: AdminCategory[] }>("/api/admin/categories")])
+      .then(([b, c]) => {
+        setBrands(b.brands);
+        setCats(c.categories);
+      })
+      .catch((e: unknown) => setListsError(e instanceof ApiError ? e.message : "Could not load brands and categories."));
   }, []);
+  useEffect(loadLists, [loadLists]);
   useEffect(() => {
     if (isNew) {
       setDetail(null);
@@ -303,7 +311,7 @@ export default function ProductEditor() {
             </button>
           )}
           {editable && (
-            <button type="button" className="btn-primary btn-sm max-lg:hidden" onClick={save} disabled={busy || uploading > 0} data-testid="save-product">
+            <button type="button" className="btn-primary btn-sm max-lg:hidden" onClick={save} disabled={busy || uploading > 0 || !!listsError} data-testid="save-product">
               {busy ? <Spinner className="size-4" /> : <Save className="size-4" />} {isNew ? "Create product" : "Save changes"}
             </button>
           )}
@@ -314,6 +322,14 @@ export default function ProductEditor() {
         <p role="alert" className="mt-4 rounded-xl bg-danger-bg px-3 py-2 text-sm text-danger">
           {errs._}
         </p>
+      )}
+      {listsError && (
+        <div role="alert" className="mt-4 flex flex-wrap items-center gap-3 rounded-xl bg-danger-bg px-3 py-2 text-sm text-danger" data-testid="lists-error">
+          <span className="min-w-0 flex-1">Couldn’t load brands and categories, so the product can’t be saved yet. {listsError}</span>
+          <button type="button" className="btn-ghost btn-sm" onClick={loadLists}>
+            Try again
+          </button>
+        </div>
       )}
 
       <div role="tablist" aria-label="Product editor sections" className="m-tabs top-14 mt-3 lg:hidden" data-testid="editor-tabs">
@@ -346,7 +362,7 @@ export default function ProductEditor() {
           <button type="button" className="btn-ghost tap shrink-0" onClick={cancel} disabled={busy}>
             Discard
           </button>
-          <button type="button" className="btn-primary tap shrink-0" onClick={save} disabled={busy || uploading > 0} data-testid="m-save-product">
+          <button type="button" className="btn-primary tap shrink-0" onClick={save} disabled={busy || uploading > 0 || !!listsError} data-testid="m-save-product">
             {busy ? <Spinner className="size-4" /> : <Save className="size-4" />} {isNew ? "Create" : "Save"}
           </button>
         </ActionBar>

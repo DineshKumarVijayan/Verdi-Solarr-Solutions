@@ -1,5 +1,6 @@
 import { formatPaise, gstLabel, lineTotalPaise } from "./money";
 import type { EnquiryCustomer } from "./schemas";
+import { formatMobile } from "./mobile";
 
 export const WHATSAPP_NUMBER = "918939277997";
 
@@ -34,7 +35,7 @@ export function buildEnquiryMessage(customer: EnquiryCustomer, lines: EnquiryLin
   out.push("");
   out.push(`Name: ${customer.name}`);
   if (customer.business) out.push(`Business: ${customer.business}`);
-  out.push(`Mobile: ${customer.mobile}`);
+  out.push(`Mobile: ${formatMobile(customer.mobile)}`);
   out.push(`Delivery location: ${customer.location}`);
   out.push("");
   out.push("*Products*");
