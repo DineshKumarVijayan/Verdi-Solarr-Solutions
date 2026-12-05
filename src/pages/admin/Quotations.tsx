@@ -20,6 +20,7 @@ import { useRefreshOnReturn } from "../../lib/refresh";
 import { canManage, dt, errorText, PageHead, send, uploadFile, useUnsavedWarning, ExportButton, FilterNote } from "./kit";
 
 const PdfViewer = lazy(() => import("../../components/PdfViewer"));
+import { warmPdfViewer } from "../../lib/pdf-warm";
 
 const STATUS_LABEL: Record<QuoteStatus, string> = { draft: "Draft", sent: "Sent", accepted: "Accepted", declined: "Declined" };
 /** One line telling staff what each quotation status means and what to do next. */
@@ -360,6 +361,11 @@ let seq = 0;
 const newKey = () => `l${++seq}`;
 
 function Editor({ id }: { id: number | null }) {
+  // load the PDF viewer quietly while the quotation is open, so "Preview PDF" opens almost at once
+  useEffect(() => {
+    const t = window.setTimeout(warmPdfViewer, 1200);
+    return () => window.clearTimeout(t);
+  }, []);
   const nav = useNavigate();
   const loc = useLocation();
   const toast = useToast();

@@ -16,6 +16,7 @@ import * as customers from "./customers";
 import type { Env } from "./env";
 import { errorResponse, HttpError, json, readJson } from "./http";
 import { withIdempotency } from "./idempotency";
+import { withRange } from "./ranges";
 import * as Sentry from "@sentry/cloudflare";
 import { scrub } from "../shared/scrub";
 
@@ -41,6 +42,10 @@ async function route(request: Request, env: Env, ctx: ExecutionContext): Promise
   if (!path.startsWith("/api/")) {
     if (path === "/sitemap.xml") return sitemap(request, env, ctx);
     if (path === "/robots.txt") return robots(request, env);
+    if (path.startsWith("/datasheets/") && method === "GET") {
+      const full = await env.ASSETS.fetch(new Request(request.url, { method: "GET" })); // the whole file (no Range)
+      return withRange(request, full);
+    }
     if (path.startsWith("/products/") || path.startsWith("/category/") || LIVE_PATHS.includes(path.replace(/\/+$/, "") || "/")) return livePage(request, env, ctx);
     return env.ASSETS.fetch(request);
   }
@@ -102,7 +107,7 @@ async function route(request: Request, env: Env, ctx: ExecutionContext): Promise
     }
     const cacheKey = new Request(`https://verdi-cache.internal/media/${key}`);
     const hit = cache ? await cache.match(cacheKey) : undefined;
-    if (hit) return hit;
+    if (hit) return withRange(request, hit);
     const obj = await env.MEDIA.get(key);
     if (!obj) throw new HttpError(404, "not_found", "File not found.");
     const headers = new Headers();
@@ -112,7 +117,7 @@ async function route(request: Request, env: Env, ctx: ExecutionContext): Promise
     headers.set("X-Content-Type-Options", "nosniff");
     const res = new Response(obj.body, { headers });
     if (cache) ctx.waitUntil(cache.put(cacheKey, res.clone()));
-    return res;
+    return withRange(request, res);
   }
 
   // ------------------------------------------------------------------- admin

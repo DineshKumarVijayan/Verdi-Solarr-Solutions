@@ -1,5 +1,6 @@
 import { Download, ExternalLink, FileText } from "lucide-react";
 import { createContext, lazy, Suspense, useCallback, useContext, useMemo, useState, type ReactNode } from "react";
+import { warmPdfViewer } from "../lib/pdf-warm";
 import { Modal, Spinner } from "./ui";
 
 const PdfViewer = lazy(() => import("./PdfViewer"));
@@ -68,7 +69,7 @@ export function DatasheetButton({ url, title, variant = "ghost", label = "Previe
   if (!url) return null;
   const cls = variant === "dark" ? "btn-dark" : variant === "link" ? "inline-flex items-center gap-1.5 text-sm font-semibold text-verdi-700 hover:underline" : "btn-ghost";
   return (
-    <button type="button" className={cls} onClick={() => open(url, title)} data-testid="preview-datasheet">
+    <button type="button" className={cls} onClick={() => open(url, title)} onPointerEnter={warmPdfViewer} onTouchStart={warmPdfViewer} onFocus={warmPdfViewer} data-testid="preview-datasheet">
       <FileText className="size-4" /> {label}
     </button>
   );

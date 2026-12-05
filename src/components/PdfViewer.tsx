@@ -1,6 +1,8 @@
 // Lazy-loaded (separate chunk) — pdf.js is only downloaded when a customer opens a datasheet.
-import { GlobalWorkerOptions, getDocument, type PDFDocumentProxy, type RenderTask } from "pdfjs-dist";
-import workerUrl from "pdfjs-dist/build/pdf.worker.min.mjs?url";
+// The "legacy" build carries its own polyfills: the modern build uses JavaScript features that Safari
+// (every iPhone) and older Android browsers do not have yet, and fails there with "getOrInsertComputed".
+import { GlobalWorkerOptions, getDocument, type PDFDocumentProxy, type RenderTask } from "pdfjs-dist/legacy/build/pdf.mjs";
+import workerUrl from "pdfjs-dist/legacy/build/pdf.worker.min.mjs?url";
 import { Minus, Plus, Scan } from "lucide-react";
 import { useCallback, useEffect, useRef, useState } from "react";
 import { Spinner } from "./ui";
@@ -30,6 +32,10 @@ export default function PdfViewer({ url, onError }: { url: string; onError?: (ms
     const task = getDocument({
       url,
       enableXfa: false,
+      // fetch only the parts of the file the visible pages need (the server answers partial requests),
+      // instead of downloading the whole 3-4 MB datasheet first
+      // (only for files on the server: a PDF made in the browser, like a quotation preview, is already here)
+      ...(/^(https?:|\/)/.test(url) ? { disableAutoFetch: true, disableStream: true } : {}),
       cMapUrl: "/pdfjs/cmaps/",
       cMapPacked: true,
       standardFontDataUrl: "/pdfjs/standard_fonts/",
@@ -39,12 +45,10 @@ export default function PdfViewer({ url, onError }: { url: string; onError?: (ms
     task.promise
       .then(async (d) => {
         if (cancelled) return void d.cleanup();
-        const infos: PageInfo[] = [];
-        for (let i = 1; i <= d.numPages; i++) {
-          const p = await d.getPage(i);
-          const vp = p.getViewport({ scale: 1 });
-          infos.push({ w: vp.width, h: vp.height });
-        }
+        // Measure only page 1 now (datasheet pages are nearly always the same size); each page corrects
+        // its own size when it is drawn. Measuring every page first made long PDFs slow to appear.
+        const first = (await d.getPage(1)).getViewport({ scale: 1 });
+        const infos: PageInfo[] = Array.from({ length: d.numPages }, () => ({ w: first.width, h: first.height }));
         if (cancelled) return;
         setDoc(d);
         setPages(infos);
@@ -134,7 +138,9 @@ function PdfPage({ doc, pageNumber, info, cssWidth, root }: { doc: PDFDocumentPr
   const canvasRef = useRef<HTMLCanvasElement>(null);
   const [visible, setVisible] = useState(pageNumber <= 2);
   const [rendered, setRendered] = useState(false);
-  const cssHeight = (cssWidth * info.h) / info.w;
+  const [own, setOwn] = useState<PageInfo | null>(null); // this page's real size, once known
+  const size = own ?? info;
+  const cssHeight = (cssWidth * size.h) / size.w;
 
   useEffect(() => {
     const el = holder.current;
@@ -152,8 +158,13 @@ function PdfPage({ doc, pageNumber, info, cssWidth, root }: { doc: PDFDocumentPr
     const t = setTimeout(async () => {
       const page = await doc.getPage(pageNumber);
       if (cancelled || !canvasRef.current) return;
-      const dpr = Math.min(window.devicePixelRatio || 1, 2.5);
-      const scale = (cssWidth / info.w) * dpr;
+      const base = page.getViewport({ scale: 1 });
+      if (base.width !== size.w || base.height !== size.h) setOwn({ w: base.width, h: base.height });
+      // sharp but light: at most 2x the screen, and never more than ~8 million pixels (phones run out of
+      // canvas memory above that and the page stays blank)
+      let scale = (cssWidth / base.width) * Math.min(window.devicePixelRatio || 1, 2);
+      const maxPixels = 8_000_000;
+      if (base.width * base.height * scale * scale > maxPixels) scale = Math.sqrt(maxPixels / (base.width * base.height));
       const viewport = page.getViewport({ scale });
       const canvas = canvasRef.current;
       canvas.width = Math.floor(viewport.width);
@@ -171,7 +182,8 @@ function PdfPage({ doc, pageNumber, info, cssWidth, root }: { doc: PDFDocumentPr
       clearTimeout(t);
       task?.cancel();
     };
-  }, [visible, doc, pageNumber, cssWidth, info.w]);
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [visible, doc, pageNumber, cssWidth]);
 
   return (
     <div ref={holder} data-page={pageNumber} className="relative shrink-0 overflow-hidden rounded-md bg-white shadow-lg" style={{ width: cssWidth, height: cssHeight }}>
