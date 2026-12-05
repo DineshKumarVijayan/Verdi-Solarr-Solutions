@@ -19,7 +19,8 @@ export function AdminLogin({ onDone, notice }: { onDone: (a: AdminIdentity) => v
     setBusy(true);
     setError(null);
     try {
-      const r = await api<{ admin: AdminIdentity }>("/api/admin/login", { method: "POST", body: JSON.stringify({ login, password }) });
+      // a password pasted from a message often carries a space at the start or end: ignore those
+      const r = await api<{ admin: AdminIdentity }>("/api/admin/login", { method: "POST", body: JSON.stringify({ login, password: password.trim() }) });
       onDone(r.admin);
     } catch (err) {
       if (err instanceof ApiError && err.code === "password_change_required") {
@@ -128,15 +129,20 @@ export function ChangePasswordForm({ initialLogin = "", initialCurrent = "", loc
     e.preventDefault();
     setError(null);
     if (next.length < PASSWORD_MIN) return setError(`Use at least ${PASSWORD_MIN} characters.`);
+    if (next !== next.trim()) return setError("Your new password starts or ends with a space. Remove the space and try again.");
     if (next !== confirm) return setError("The new passwords do not match.");
-    if (next === current) return setError("Choose a password different from the current one.");
+    if (next === current.trim()) return setError("Choose a password different from the current one.");
     setBusy(true);
     try {
-      const r = await api<{ admin: AdminIdentity }>("/api/admin/password", { method: "POST", body: JSON.stringify({ login, currentPassword: current, newPassword: next }) });
+      const r = await api<{ admin: AdminIdentity }>("/api/admin/password", { method: "POST", body: JSON.stringify({ login, currentPassword: current.trim(), newPassword: next }) });
       setDone(true);
       setTimeout(() => onDone(r.admin), 1800);
     } catch (err) {
-      setError(err instanceof ApiError ? err.message : "Could not change the password.");
+      // say plainly that nothing was saved and which password is wrong
+      if (err instanceof ApiError && err.code === "bad_credentials")
+        setError("Your new password was NOT saved: the current (temporary) password is not correct. Check it carefully and try again. After 5 wrong tries the account locks for 15 minutes.");
+      else if (err instanceof ApiError && err.code === "locked") setError("Too many wrong tries. Your new password was NOT saved. Wait 15 minutes, then try again with the correct temporary password.");
+      else setError(err instanceof ApiError ? err.message : "Could not change the password. Your new password was NOT saved.");
     } finally {
       setBusy(false);
     }
