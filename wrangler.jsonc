@@ -6,6 +6,13 @@
   "compatibility_flags": ["nodejs_compat"],
   "upload_source_maps": true,
   "observability": { "enabled": true },
+  // Production web addresses (Cloudflare creates the DNS records and HTTPS certificates).
+  "routes": [
+    { "pattern": "www.verdisolarrsolution.com", "custom_domain": true },
+    { "pattern": "verdisolarrsolution.com", "custom_domain": true }
+  ],
+  // the workers.dev address stays on until the owner has signed in on the domain; then set false
+  "workers_dev": true,
   "assets": {
     "binding": "ASSETS",
     // Static files (HTML, JS, CSS, PDFs, images) are served by Cloudflare's asset
@@ -52,6 +59,8 @@
     "test": {
       "name": "verdi-solarr-test",
       "workers_dev": true,
+      // never inherit the production domain
+      "routes": [],
       "d1_databases": [
         {
           "binding": "DB",
