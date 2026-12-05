@@ -20,8 +20,7 @@
     {
       "binding": "DB",
       "database_name": "verdi-db",
-      // Replace with the id printed by `npx wrangler d1 create verdi-db` (see CLOUDFLARE_SETUP.md)
-      "database_id": "00000000-0000-0000-0000-000000000000",
+      "database_id": "256c6d34-8e54-409a-96f2-eaf94e14b32c",
       "migrations_dir": "migrations"
     }
   ],
@@ -38,7 +37,8 @@
   "vars": {
     "ENVIRONMENT": "production",
     // Comma-separated hostnames allowed to perform admin writes (CSRF/origin check), e.g. "verdisolarr.com,www.verdisolarr.com"
-    "ADMIN_ALLOWED_HOSTS": "",
+    // the live domain; the workers.dev address only until the domain is active (remove it then)
+    "ADMIN_ALLOWED_HOSTS": "www.verdisolarrsolution.com,verdisolarrsolution.com,verdi-solarr.verdi-solarr.workers.dev",
     "PUBLIC_CACHE_SECONDS": "60",
     // error alerts (Sentry project verdi-worker); a DSN is public by design. Off when ENVIRONMENT=development.
     "SENTRY_DSN": "https://bcc7115eab987eafccf0251d887df979@o4512481735475201.ingest.us.sentry.io/4512481776762880"
