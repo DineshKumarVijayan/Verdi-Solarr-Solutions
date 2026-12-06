@@ -112,9 +112,12 @@ export default function AdminLayout() {
           </div>
         </div>
       </div>
-      <RoleGate admin={admin}>
-        <Outlet key={admin.email} />
-      </RoleGate>
+      {/* room at the bottom so the floating Helper button never covers the last rows (laptop/iPad) */}
+      <div className="lg:pb-24">
+        <RoleGate admin={admin}>
+          <Outlet key={admin.email} />
+        </RoleGate>
+      </div>
       <AdminTabBar admin={admin} onPassword={() => setPwOpen(true)} onSignOut={signOut} />
       <HelperLauncher kind="staff" />
       <AdminTour admin={admin} />

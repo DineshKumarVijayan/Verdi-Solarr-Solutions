@@ -75,7 +75,7 @@ export function Layout() {
         Skip to content
       </a>
       <Announcement />
-      <header className={`sticky top-0 z-40 border-b lg:backdrop-blur-md ${isAdmin ? "max-lg:hidden " : ""}${isHome ? "border-white/10 bg-ink/95 text-paper lg:bg-ink/85" : "border-line/70 bg-paper/95 lg:bg-paper/85"}`}>
+      <header className={`sticky top-0 z-40 border-b lg:backdrop-blur-md ${isAdmin ? "hidden " : ""}${isHome ? "border-white/10 bg-ink/95 text-paper lg:bg-ink/85" : "border-line/70 bg-paper/95 lg:bg-paper/85"}`}>
         <div className="container-x flex h-14 items-center gap-2 sm:gap-4 lg:h-16">
           <Link to="/" aria-label="VERDI SOLARR SOLUTION — home" className="shrink-0">
             <Logo dark={isHome} mobileCompact />
@@ -143,10 +143,10 @@ export function Layout() {
         <Outlet />
       </main>
 
-      <Footer />
+      {!isAdmin && <Footer />}
       {!isAdmin && <MobileFooter />}
       {!isAdmin && <HelperLauncher kind="customer" />}
-      <ContactFabs />
+      {!isAdmin && <ContactFabs />}
       <MobileTabBar />
       <SearchPalette open={paletteOpen} onClose={() => setPaletteOpen(false)} />
       <SignedOutNotice />

@@ -168,13 +168,13 @@ export default function Performance() {
             </button>
           ))}
         </div>
-        <label className="grid text-xs text-muted max-lg:min-w-0 max-lg:basis-[calc(50%-0.25rem)]">
+        <label className="grid text-xs text-muted max-lg:min-w-0 max-lg:basis-[calc(50%-0.25rem)] lg:w-40">
           From
-          <input type="date" className="field !py-2 max-lg:min-w-0 max-lg:px-2.5" value={data?.from ?? ""} max={data?.to} onChange={(e) => set({ from: e.target.value || null })} />
+          <input type="date" className="field min-w-0 !py-2 max-lg:px-2.5" value={data?.from ?? ""} max={data?.to} onChange={(e) => set({ from: e.target.value || null })} />
         </label>
-        <label className="grid text-xs text-muted max-lg:min-w-0 max-lg:basis-[calc(50%-0.25rem)]">
+        <label className="grid text-xs text-muted max-lg:min-w-0 max-lg:basis-[calc(50%-0.25rem)] lg:w-40">
           To
-          <input type="date" className="field !py-2 max-lg:min-w-0 max-lg:px-2.5" value={data?.to ?? ""} min={data?.from} onChange={(e) => set({ to: e.target.value || null })} />
+          <input type="date" className="field min-w-0 !py-2 max-lg:px-2.5" value={data?.to ?? ""} min={data?.from} onChange={(e) => set({ to: e.target.value || null })} />
         </label>
         <label className="grid min-w-36 flex-1 text-xs text-muted sm:flex-none">
           Staff member
@@ -234,12 +234,12 @@ export default function Performance() {
               <p className="mt-3 text-sm text-muted">No staff accounts yet.</p>
             ) : (
               <>
-                <div className="mt-3 overflow-x-auto max-md:hidden">
+                <div className="mt-3 overflow-x-auto max-lg:hidden">
                   <table className="w-full text-sm" data-testid="leaderboard">
                     <thead className="text-left text-xs text-muted">
                       <tr className="border-b border-line">
                         {["Staff member", "Enquiries", "Contacted", "Quoted", "Won", "Not won", "Open", "Overdue", "Win rate", "Sales", "Days to quote", "Days to close"].map((h, i) => (
-                          <th key={h} className={`py-2 pr-3 font-medium ${i ? "text-right" : ""}`}>
+                          <th key={h} className={`py-2 pr-3 align-bottom font-medium max-xl:pr-2 ${i ? "text-right" : ""}`}>
                             {h}
                           </th>
                         ))}
@@ -248,26 +248,26 @@ export default function Performance() {
                     <tbody>
                       {staff.map((s) => (
                         <tr key={s.id} className={`border-b border-line/60 last:border-0 ${staffId && staffId !== s.id ? "opacity-45" : ""}`}>
-                          <td className="py-2 pr-3">
+                          <td className="py-2 pr-3 max-xl:pr-2">
                             <button type="button" className="font-medium hover:underline" onClick={() => set({ staff: staffId === s.id ? null : String(s.id) })}>
                               {s.name}
                             </button>
                           </td>
                           {[s.total, s.contacted, s.quoted, s.won, s.lost, s.open, s.overdue].map((n, i) => (
-                            <td key={i} className={`num py-2 pr-3 text-right ${i === 6 && n > 0 ? "font-semibold text-danger" : ""}`}>
+                            <td key={i} className={`num py-2 pr-3 max-xl:pr-2 text-right ${i === 6 && n > 0 ? "font-semibold text-danger" : ""}`}>
                               {n}
                             </td>
                           ))}
-                          <td className="num py-2 pr-3 text-right">{pct(s.won, s.total)}</td>
-                          <td className="num py-2 pr-3 text-right">{rupees(s.salePaise)}</td>
-                          <td className="num py-2 pr-3 text-right">{days(s.avgDaysToQuote)}</td>
+                          <td className="num py-2 pr-3 max-xl:pr-2 text-right">{pct(s.won, s.total)}</td>
+                          <td className="num py-2 pr-3 max-xl:pr-2 text-right">{rupees(s.salePaise)}</td>
+                          <td className="num py-2 pr-3 max-xl:pr-2 text-right">{days(s.avgDaysToQuote)}</td>
                           <td className="num py-2 text-right">{days(s.avgDaysToClose)}</td>
                         </tr>
                       ))}
                     </tbody>
                   </table>
                 </div>
-                <ol className="mt-3 grid gap-2 md:hidden" data-testid="leaderboard-cards">
+                <ol className="mt-3 grid gap-2 lg:hidden" data-testid="leaderboard-cards">
                   {staff.map((s, i) => (
                     <li key={s.id} className={`rounded-2xl border border-line px-3 py-2.5 ${staffId && staffId !== s.id ? "opacity-45" : ""} ${i >= 5 && !allStaff ? "hidden" : ""}`}>
                       <div className="flex items-center justify-between gap-2">
@@ -296,7 +296,7 @@ export default function Performance() {
                   ))}
                 </ol>
                 {staff.length > 5 && (
-                  <button type="button" className="btn-ghost btn-sm tap mt-2 w-full md:hidden" onClick={() => setAllStaff((v) => !v)}>
+                  <button type="button" className="btn-ghost btn-sm tap mt-2 w-full lg:hidden" onClick={() => setAllStaff((v) => !v)}>
                     {allStaff ? "Show fewer" : `Show all ${staff.length} staff`}
                   </button>
                 )}
