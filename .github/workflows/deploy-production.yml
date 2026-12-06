@@ -1,5 +1,6 @@
 # Deploys the LIVE site (verdisolarrsolution.com) from develop, with a safety check first.
-# GitHub → Actions → "deploy production (checked)" → Run workflow (branch: develop).
+# GitHub → Actions → "deploy production (checked)" → Run workflow (branch: develop, or production for a hotfix
+# that is the live commit plus only the fix).
 #
 # 1. Builds the commit that should already be live ("live_ref", default: the commit before the newest one on develop)
 #    and checks that the live site serves exactly those files. If anything differs, it stops: the live site is
@@ -33,10 +34,10 @@ jobs:
     runs-on: ubuntu-latest
     timeout-minutes: 30
     steps:
-      - name: Only from develop
-        if: github.ref != 'refs/heads/develop'
+      - name: Only from develop or production
+        if: github.ref != 'refs/heads/develop' && github.ref != 'refs/heads/production'
         run: |
-          echo "Run this workflow from the develop branch." && exit 1
+          echo "Run this workflow from the develop or production branch." && exit 1
       - uses: actions/checkout@v4
         with:
           fetch-depth: 100
@@ -87,8 +88,10 @@ jobs:
           total=0; missing=0
           for f in dist/client/assets/*.js dist/client/assets/*.css; do
             total=$((total+1))
-            code=$(curl -sL -o /dev/null -w '%{http_code}' "$LIVE/assets/$(basename "$f")")
-            if [ "$code" != "200" ]; then missing=$((missing+1)); echo "DIFFERENT: $ref builds $(basename "$f"), the live site does not serve it ($code)"; fi
+            # the site answers unknown paths with the app page (200, text/html), so check the type too
+            code=$(curl -sL -o /dev/null -w '%{http_code} %{content_type}' "$LIVE/assets/$(basename "$f")")
+            case "$code" in "200 text/html"*|"200 ") ok=0 ;; 200*) ok=1 ;; *) ok=0 ;; esac
+            if [ "$ok" != 1 ]; then missing=$((missing+1)); echo "DIFFERENT: $ref builds $(basename "$f"), the live site does not serve it ($code)"; fi
           done
           echo "$((total-missing)) of $total built files of $ref are served by the live site."
           if [ "$bad" != 0 ] || [ "$missing" != 0 ]; then
