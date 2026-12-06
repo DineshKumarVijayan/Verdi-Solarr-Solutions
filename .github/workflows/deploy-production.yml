@@ -1,0 +1,135 @@
+# Deploys the LIVE site (verdisolarrsolution.com) from develop, with a safety check first.
+# GitHub → Actions → "deploy production (checked)" → Run workflow (branch: develop).
+#
+# 1. Builds the commit that should already be live ("live_ref", default: the commit before the newest one on develop)
+#    and checks that the live site serves exactly those files. If anything differs, it stops: the live site is
+#    running other code, and deploying develop could publish changes nobody meant to release.
+# 2. Stops if develop has database migration changes since live_ref. This workflow never touches the database.
+# 3. Only when "deploy" is ticked: typecheck, tests, build develop and deploy the verdi-solarr Worker, then check
+#    the live site serves the new files.
+#
+# Uses the repository secrets CLOUDFLARE_API_TOKEN and CLOUDFLARE_ACCOUNT_ID.
+name: deploy production (checked)
+on:
+  workflow_dispatch:
+    inputs:
+      live_ref:
+        description: "Commit that is live now (empty = the commit before the newest one on develop)"
+        required: false
+        default: ""
+      deploy:
+        description: "Deploy after the check passes (unticked = check only)"
+        type: boolean
+        default: false
+permissions:
+  contents: read
+concurrency:
+  group: deploy-production
+  cancel-in-progress: false
+env:
+  LIVE: https://verdisolarrsolution.com
+jobs:
+  deploy:
+    runs-on: ubuntu-latest
+    timeout-minutes: 30
+    steps:
+      - name: Only from develop
+        if: github.ref != 'refs/heads/develop'
+        run: |
+          echo "Run this workflow from the develop branch." && exit 1
+      - uses: actions/checkout@v4
+        with:
+          fetch-depth: 100
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+          cache: npm
+
+      - name: Read the live site
+        id: live
+        run: |
+          set -euo pipefail
+          curl -fsSL "$LIVE/" -o live.html
+          grep -o '/assets/[^"]*\.\(js\|css\)' live.html | sort -u > live-assets.txt
+          echo "Live page loads:"; cat live-assets.txt
+          # reuse the live build's error-alert (Sentry) settings so the rebuild is byte-for-byte comparable
+          dsn=""
+          for a in $(grep '\.js$' live-assets.txt); do
+            d=$(curl -fsSL "$LIVE$a" | grep -oE 'https://[0-9a-f]+@o[0-9]+\.ingest\.[a-z.]+/[0-9]+' | head -1 || true)
+            if [ -n "$d" ]; then dsn="$d"; break; fi
+          done
+          echo "dsn=$dsn" >> "$GITHUB_OUTPUT"
+          # canonical address the live build was made with (robots.txt "Sitemap:" line), if any
+          site=$(curl -fsSL "$LIVE/robots.txt" | sed -n 's#^Sitemap: \(.*\)/sitemap\.xml.*#\1#p' | head -1 || true)
+          echo "site_url=$site" >> "$GITHUB_OUTPUT"
+          echo "Live SITE_URL: ${site:-none}"
+          echo "Live error-alert DSN: ${dsn:-none}"
+
+      - name: Rebuild the commit that should be live and compare
+        env:
+          VITE_SENTRY_DSN: ${{ steps.live.outputs.dsn }}
+          SITE_URL: ${{ steps.live.outputs.site_url }}
+        run: |
+          set -euo pipefail
+          ref="${{ inputs.live_ref }}"; [ -n "$ref" ] || ref="$(git rev-parse HEAD^1)"
+          echo "LIVE_REF=$ref" >> "$GITHUB_ENV"
+          echo "Comparing the live site with $ref"
+          git worktree add ../live-ref "$ref"
+          cd ../live-ref
+          npm ci --no-audit --no-fund
+          [ -n "$VITE_SENTRY_DSN" ] || unset VITE_SENTRY_DSN
+          [ -n "$SITE_URL" ] || unset SITE_URL
+          npm run build > /dev/null
+          bad=0
+          while read -r a; do
+            if [ ! -f "dist/client$a" ]; then echo "DIFFERENT: live loads $a, which $ref does not build"; bad=1; fi
+          done < "$GITHUB_WORKSPACE/live-assets.txt"
+          total=0; missing=0
+          for f in dist/client/assets/*.js dist/client/assets/*.css; do
+            total=$((total+1))
+            code=$(curl -sL -o /dev/null -w '%{http_code}' "$LIVE/assets/$(basename "$f")")
+            if [ "$code" != "200" ]; then missing=$((missing+1)); echo "DIFFERENT: $ref builds $(basename "$f"), the live site does not serve it ($code)"; fi
+          done
+          echo "$((total-missing)) of $total built files of $ref are served by the live site."
+          if [ "$bad" != 0 ] || [ "$missing" != 0 ]; then
+            echo "::error::The live site is not running $ref. Nothing was deployed."; exit 1
+          fi
+          echo "The live site is running $ref."
+
+      - name: No database changes since the live commit
+        run: |
+          changed=$(git diff --name-only "$LIVE_REF" HEAD -- migrations/)
+          if [ -n "$changed" ]; then echo "::error::Migrations changed since $LIVE_REF (this workflow never touches the database):"; echo "$changed"; exit 1; fi
+          echo "No migration changes. Changes that would go live:"; git diff --stat "$LIVE_REF" HEAD
+
+      - name: Typecheck and tests
+        if: inputs.deploy
+        run: |
+          npm ci --no-audit --no-fund
+          npm run typecheck
+          npm test
+
+      - name: Build and deploy the live site
+        if: inputs.deploy
+        env:
+          VITE_SENTRY_DSN: ${{ steps.live.outputs.dsn }}
+          SITE_URL: ${{ steps.live.outputs.site_url }}
+          CLOUDFLARE_API_TOKEN: ${{ secrets.CLOUDFLARE_API_TOKEN }}
+          CLOUDFLARE_ACCOUNT_ID: ${{ secrets.CLOUDFLARE_ACCOUNT_ID }}
+        run: |
+          set -euo pipefail
+          [ -n "$VITE_SENTRY_DSN" ] || unset VITE_SENTRY_DSN
+          [ -n "$SITE_URL" ] || unset SITE_URL
+          npm run build
+          npx wrangler deploy
+
+      - name: Check the live site serves the new version
+        if: inputs.deploy
+        run: |
+          set -euo pipefail
+          css=$(grep -o '/assets/index-[^"]*\.css' dist/client/index.html | head -1)
+          for i in $(seq 1 12); do
+            if curl -fsSL "$LIVE/" | grep -q "$css"; then echo "Live site serves $css"; curl -fsSL "$LIVE/api/health"; exit 0; fi
+            sleep 10
+          done
+          echo "::error::The live site does not show the new version yet"; exit 1
