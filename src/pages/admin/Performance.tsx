@@ -170,11 +170,11 @@ export default function Performance() {
         </div>
         <label className="grid text-xs text-muted max-lg:min-w-0 max-lg:basis-[calc(50%-0.25rem)] lg:w-40">
           From
-          <input type="date" className="field min-w-0 !py-2 max-lg:px-2.5" value={data?.from ?? ""} max={data?.to} onChange={(e) => set({ from: e.target.value || null })} />
+          <input type="date" className="field min-w-0 !py-2 max-lg:px-2.5 pointer-coarse:block pointer-coarse:appearance-none [&::-webkit-date-and-time-value]:text-left" value={data?.from ?? ""} max={data?.to} onChange={(e) => set({ from: e.target.value || null })} />
         </label>
         <label className="grid text-xs text-muted max-lg:min-w-0 max-lg:basis-[calc(50%-0.25rem)] lg:w-40">
           To
-          <input type="date" className="field min-w-0 !py-2 max-lg:px-2.5" value={data?.to ?? ""} min={data?.from} onChange={(e) => set({ to: e.target.value || null })} />
+          <input type="date" className="field min-w-0 !py-2 max-lg:px-2.5 pointer-coarse:block pointer-coarse:appearance-none [&::-webkit-date-and-time-value]:text-left" value={data?.to ?? ""} min={data?.from} onChange={(e) => set({ to: e.target.value || null })} />
         </label>
         <label className="grid min-w-36 flex-1 text-xs text-muted sm:flex-none">
           Staff member
