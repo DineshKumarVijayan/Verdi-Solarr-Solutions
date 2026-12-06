@@ -110,7 +110,7 @@ export function HelperLauncher({ kind }: { kind: "customer" | "staff" }) {
 
   return (
     <>
-      <div className={`helper-fab flex flex-col items-end gap-2 ${kind === "staff" ? "lg:!right-6" : ""}`} data-testid={`${kind}-helper-fab`}>
+      <div className="helper-fab flex flex-col items-end gap-2" data-testid={`${kind}-helper-fab`}>
         <AnimatePresence>
           {hint && !open && (
             <m.div
@@ -136,7 +136,7 @@ export function HelperLauncher({ kind }: { kind: "customer" | "staff" }) {
           onClick={() => toggle()}
           aria-expanded={open}
           aria-label={open ? "Close helper" : kind === "staff" ? "Open the staff helper" : "Ask VERDI: quick answers about products, prices and contact"}
-          className={`group relative flex size-13 items-center justify-center gap-2 rounded-full bg-gradient-to-br from-verdi-600 to-emerald-500 font-semibold text-white shadow-[0_12px_30px_-8px_rgba(16,120,70,0.6)] ring-1 ring-white/30 lg:h-13 lg:w-auto lg:px-5 ${kind === "staff" ? "lg:pointer-coarse:w-13 lg:pointer-coarse:px-0" : ""}`}
+          className="group relative flex size-13 items-center justify-center gap-2 rounded-full bg-gradient-to-br from-verdi-600 to-emerald-500 font-semibold text-white shadow-[0_12px_30px_-8px_rgba(16,120,70,0.6)] ring-1 ring-white/30 lg:h-13 lg:w-auto lg:px-5"
           initial={{ opacity: 0, scale: 0.6 }}
           animate={{ opacity: 1, scale: 1 }}
           transition={{ delay: 0.6 }}
@@ -150,7 +150,7 @@ export function HelperLauncher({ kind }: { kind: "customer" | "staff" }) {
               {open ? <X className="size-6 lg:size-5" /> : kind === "staff" ? <MessageCircleQuestion className="size-6 lg:size-5" /> : <Sparkles className="size-6 lg:size-5" />}
             </m.span>
           </AnimatePresence>
-          <span className={`hidden text-sm lg:inline ${kind === "staff" ? "pointer-coarse:!hidden" : ""}`}>{label}</span>
+          <span className="hidden text-sm lg:inline">{label}</span>
         </m.button>
       </div>
       {loaded && (

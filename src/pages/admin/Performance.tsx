@@ -130,7 +130,7 @@ export default function Performance() {
   const maxReason = Math.max(1, ...reasons.map(([, n]) => n));
 
   return (
-    <div className="container-x py-10 max-lg:pt-3">
+    <div className="container-x py-10 max-lg:pt-3 lg:pb-28">
       <PageHead
         actions={
           data && (
