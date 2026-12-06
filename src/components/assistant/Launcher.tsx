@@ -110,7 +110,7 @@ export function HelperLauncher({ kind }: { kind: "customer" | "staff" }) {
 
   return (
     <>
-      <div className="helper-fab flex flex-col items-end gap-2" data-testid={`${kind}-helper-fab`}>
+      <div className={`helper-fab flex flex-col items-end gap-2 ${kind === "staff" ? "lg:!right-6" : ""}`} data-testid={`${kind}-helper-fab`}>
         <AnimatePresence>
           {hint && !open && (
             <m.div
