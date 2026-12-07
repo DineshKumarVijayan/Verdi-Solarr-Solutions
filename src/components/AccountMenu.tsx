@@ -38,10 +38,10 @@ export function AccountMenu({ dark, staff, onStaffSignOut }: { dark: boolean; st
         onClick={() => setOpen((o) => !o)}
         aria-haspopup="menu"
         aria-expanded={open}
-        aria-label={customer ? `Account menu for ${customer.name}` : "Account menu"}
+        aria-label={customer ? `Account menu for ${customer.name}` : staff ? "Account menu" : "Sign in or create an account"}
         title={customer ? customer.name : staff ? `Signed in as ${staffName} (staff)` : "Sign in"}
         data-testid="account-menu"
-        className={`flex items-center gap-2 rounded-full transition ${customer || staff ? `py-1.5 pr-1.5 pl-1.5 min-[400px]:pr-2 sm:pr-3 ${dark ? "bg-white/10 hover:bg-white/15" : "bg-paper-2 hover:bg-line/60"}` : `p-2.5 ${dark ? "hover:bg-white/10" : "hover:bg-paper-2"}`}`}
+        className={`flex items-center gap-2 rounded-full transition ${customer || staff ? `py-1.5 pr-1.5 pl-1.5 min-[400px]:pr-2 sm:pr-3 ${dark ? "bg-white/10 hover:bg-white/15" : "bg-paper-2 hover:bg-line/60"}` : `p-2.5 min-[360px]:pr-3 ${dark ? "hover:bg-white/10" : "hover:bg-paper-2"}`}`}
       >
         {customer ? (
           <span className="grid size-6 place-items-center rounded-full bg-verdi-500 text-[11px] font-bold text-white" data-testid="signed-in-badge">
@@ -57,6 +57,11 @@ export function AccountMenu({ dark, staff, onStaffSignOut }: { dark: boolean; st
         {(customer || staff) && (
           <span className="max-w-[3.75rem] truncate text-sm font-medium max-[399px]:hidden sm:max-w-[5.5rem]" data-testid="signed-in-name">
             {shown}
+          </span>
+        )}
+        {!customer && !staff && (
+          <span className="text-sm font-medium whitespace-nowrap max-[359px]:hidden" data-testid="sign-in-label">
+            Sign in
           </span>
         )}
       </button>
