@@ -2,6 +2,7 @@ import { StrictMode } from "react";
 import { createRoot } from "react-dom/client";
 import { RouterProvider } from "react-router/dom";
 import { router } from "./router";
+import "./fonts.css";
 import "./styles.css";
 import { startOffscreenPausing } from "./lib/offscreen";
 import { startTooltips } from "./lib/tooltips";

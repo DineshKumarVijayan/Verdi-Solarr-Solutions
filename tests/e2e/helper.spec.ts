@@ -199,7 +199,10 @@ test("one gentle hint per visit on a product page; the helper opens with questio
   await ctx.addInitScript(() => localStorage.setItem("verdi.helper.hints", JSON.stringify("on")));
   const page = await ctx.newPage();
   await page.clock.install();
+  // the hint's timer starts once the catalogue has loaded, so wait for it before moving the clock on
+  const catalogueLoaded = page.waitForResponse((r) => r.url().includes("/api/catalogue"));
   await page.goto(`/products/${p.slug}`);
+  await catalogueLoaded;
   await expect(page.getByTestId("customer-helper-open")).toBeVisible();
   await page.clock.fastForward(8000);
   const hint = page.getByTestId("helper-hint");

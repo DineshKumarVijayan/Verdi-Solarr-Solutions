@@ -89,7 +89,7 @@ function productJsonLd(p: PublicProduct, cat: PublicCatalogue, origin: string) {
 /** Crawler text stays in the HTML but is never shown (no flash of plain text before the app starts). */
 const CRAWLER_TEXT_STYLE = "position:absolute;width:1px;height:1px;margin:-1px;padding:0;overflow:hidden;clip:rect(0 0 0 0);white-space:nowrap;border:0";
 
-type Live = { title: string; description: string; canonical: string; image?: string; ogType?: string; jsonld: object[]; body: string; status?: number; noindex?: boolean; product?: PublicProduct };
+type Live = { title: string; description: string; canonical: string; image?: string; ogType?: string; jsonld: object[]; body: string; status?: number; noindex?: boolean; product?: PublicProduct; preload?: string[] };
 
 const nav = `<nav aria-label="Site"><a href="/">Home</a> · <a href="/products">Products</a> · <a href="/learn">Learn</a> · <a href="/solar-tools">Solar tools</a> · <a href="/contact">Contact</a></nav>`;
 const FALLBACK = { phone: "+91 8939277997", email: "Verdisolarrsolution@gmail.com", address: ["#229, Bajanai Koil Street", "Nemam", "Chennai – 600124", "Tamil Nadu, India"] };
@@ -159,6 +159,12 @@ function liveFor(path: string, cat: PublicCatalogue, origin: string): Live | nul
       description: "B2B supplier of solar panels, inverters, solar DC cables and solar electrical components in Chennai. Browse real datasheets, compare specifications and send a WhatsApp enquiry.",
       canonical: `${origin}/`,
       jsonld: [organization(cat, origin)],
+      // Start downloading the hero photo with the page instead of after the app's code has run
+      // (it is the largest thing on the first screen, so this speeds up LCP). Matches the <picture> in Hero.tsx.
+      preload: [
+        `<link rel="preload" as="image" href="/media/hero-solar-farm-golden-1200.webp" media="(max-width: 640px)" fetchpriority="high" />`,
+        `<link rel="preload" as="image" href="/media/hero-solar-farm-golden-2400.webp" media="(min-width: 641px)" fetchpriority="high" />`,
+      ],
       body: `${nav}<h1>Power your next solar project.</h1><p>B2B supplier of solar products for dealers, installers, EPC contractors and businesses${cat.brands.length ? ` (${esc(cat.brands.map((b) => b.name).join(", "))})` : ""}. Every model links to its manufacturer datasheet.</p>${cats.length ? `<h2>Product categories</h2><ul>${cats.map((c) => `<li><a href="/category/${esc(c.slug)}">${esc(c.name)}</a>${c.description ? `: ${esc(c.description)}` : ""}</li>`).join("")}</ul>` : ""}${contactHtml(cat)}`,
     };
   }
@@ -235,6 +241,7 @@ export async function livePage(request: Request, env: Env, ctx: ExecutionContext
   if (!live) return asset;
   const title = fullTitle(live.title);
   const tags = [
+    ...(live.preload ?? []),
     `<meta name="description" content="${esc(live.description)}" />`,
     `<link rel="canonical" href="${esc(live.canonical)}" />`,
     live.noindex ? `<meta name="robots" content="noindex, nofollow" />` : "",

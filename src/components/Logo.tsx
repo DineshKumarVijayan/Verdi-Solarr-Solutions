@@ -4,7 +4,7 @@ export function Logo({ dark = false, compact = false, mobileCompact = false }: {
   return (
     <span className="group inline-flex items-center gap-2 sm:gap-2.5" aria-label="VERDI Solarr Solution">
       <img
-        src="/brand/verdi-mark.png"
+        src="/brand/verdi-mark-120.webp"
         alt=""
         width={40}
         height={41}

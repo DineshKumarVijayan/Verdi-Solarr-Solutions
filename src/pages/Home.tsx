@@ -18,7 +18,7 @@ export default function Home() {
     "VERDI SOLARR SOLUTION — Solar panels, inverters & solar electricals for businesses",
     "B2B supplier of solar panels, inverters, solar DC cables and solar electrical components in Chennai. Browse real datasheets, compare specifications and send a WhatsApp enquiry.",
   );
-  const { data } = useCatalogue();
+  const { data, loading } = useCatalogue();
 
   // Counted from the live catalogue; a figure that is zero (e.g. no datasheets uploaded yet) is not shown.
   const datasheetCount = new Set((data?.products ?? []).map((p) => p.datasheet).filter(Boolean)).size;
@@ -35,7 +35,9 @@ export default function Home() {
   return (
     <>
       <Hero stats={stats} />
-      <CatalogueShowcase />
+      {/* While the catalogue loads, a screen-tall placeholder holds the showcase's place, so the sections
+          below are off-screen when it appears and nothing visible moves (layout shift / CLS). */}
+      {loading ? <div aria-hidden="true" className="min-h-svh" /> : <CatalogueShowcase />}
       <OffersStrip />
 
       <VideoBand />

@@ -20,6 +20,9 @@ function brandLine(names: string[]): string {
   return names.length === 1 ? names[0] : `${names.slice(0, -1).join(", ")} and ${names[names.length - 1]}`;
 }
 
+// Same labels as the stats bar on the home page, used only as invisible stand-ins while loading.
+const STAT_PLACEHOLDERS = ["Product models", "Manufacturer datasheets", "Brands", "Product categories"].map((k) => ({ k, v: 0 }));
+
 // dust motes (deterministic positions so SSR/prerender & client agree)
 const MOTES = Array.from({ length: 18 }, (_, i) => ({
   left: `${(i * 53) % 100}%`,
@@ -34,7 +37,7 @@ export function Hero({ stats }: { stats: { k: string; v: number }[] }) {
   const SITE = useSite();
   const nav = useNavigate();
   const [q, setQ] = useState("");
-  const { data, brand } = useCatalogue();
+  const { data, brand, loading } = useCatalogue();
 
   // Everything below comes from the live catalogue, so new brands/products/categories appear automatically.
   const showcase = useMemo(() => {
@@ -88,6 +91,9 @@ export function Hero({ stats }: { stats: { k: string; v: number }[] }) {
   const cardX = useTransform(sx, (v) => v * 16);
   const cardY = useTransform(sy, (v) => v * 16);
   const item = showcase[Math.min(idx, Math.max(0, showcase.length - 1))];
+  // While the catalogue loads, invisible stand-ins keep the space of the category chips and the
+  // stats bar, so the hero does not jump when the real ones arrive (layout shift / CLS).
+  const statRows = stats.length ? stats : loading ? STAT_PLACEHOLDERS : [];
 
   return (
     <section
@@ -193,6 +199,11 @@ export function Hero({ stats }: { stats: { k: string; v: number }[] }) {
               </button>
             </m.form>
             <m.div className="scrollbar-none -mx-4 mt-4 flex gap-2 overflow-x-auto px-4 sm:mx-0 sm:flex-wrap sm:overflow-visible sm:px-0" initial={{ opacity: 0 }} animate={{ opacity: 1 }} transition={{ delay: 1.4 }}>
+              {loading && quick.length === 0 && (
+                <span aria-hidden="true" className="invisible shrink-0 rounded-full border border-white/20 px-3 py-1 text-xs whitespace-nowrap">
+                  Solar panels
+                </span>
+              )}
               {quick.map((c) => (
                 <Link key={c.id} to={`/category/${c.slug}`} className="shrink-0 rounded-full border border-white/20 bg-ink/60 px-3 py-1 text-xs whitespace-nowrap text-paper/85 transition hover:border-sun-300 hover:text-paper">
                   {c.name}
@@ -251,8 +262,8 @@ export function Hero({ stats }: { stats: { k: string; v: number }[] }) {
 
       <div className="relative border-t border-white/10 bg-ink/85">
         <dl className="container-x grid grid-cols-4 divide-x divide-white/10">
-          {stats.map((s) => (
-            <div key={s.k} className="px-2 py-3 sm:px-6 sm:py-5 max-lg:flex max-lg:flex-col max-lg:justify-between">
+          {statRows.map((s) => (
+            <div key={s.k} aria-hidden={stats.length ? undefined : true} className={`px-2 py-3 sm:px-6 sm:py-5 max-lg:flex max-lg:flex-col max-lg:justify-between ${stats.length ? "" : "invisible"}`}>
               <dt className="font-mono text-[8px] leading-tight tracking-[0.1em] text-paper/55 uppercase sm:text-[10px] sm:tracking-[0.16em]">{s.k}</dt>
               <dd className="num mt-1 text-xl text-paper sm:text-3xl">
                 <CountUp to={s.v} />
