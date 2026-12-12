@@ -168,7 +168,7 @@ page("/compare", { title: "Compare solar products", description: "Compare specif
 // ------------------------------------------------------- robots & sitemap
 writeFileSync(
   join(OUT, "robots.txt"),
-  ["User-agent: *", "Allow: /", "Disallow: /admin", "Disallow: /api/", "Disallow: /enquiry", SITE_URL ? `Sitemap: ${SITE_URL}/sitemap.xml` : ""].filter(Boolean).join("\n") + "\n",
+  ["User-agent: *", "Allow: /", "Allow: /api/catalogue", "Allow: /api/media/", "Disallow: /admin", "Disallow: /api/", "Disallow: /enquiry", SITE_URL ? `Sitemap: ${SITE_URL}/sitemap.xml` : ""].filter(Boolean).join("\n") + "\n",
 );
 if (SITE_URL) {
   const today = new Date().toISOString().slice(0, 10);

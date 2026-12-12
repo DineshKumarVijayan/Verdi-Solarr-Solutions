@@ -22,6 +22,10 @@ describe("one canonical address for search engines", () => {
     expect(siteOrigin(new Request("http://localhost:5173/x"), {})).toBe("http://localhost:5173");
     const txt = await robots(new Request("https://verdi-solarr.verdi-solarr.workers.dev/robots.txt"), PROD).text();
     expect(txt).toContain("Sitemap: https://www.verdisolarrsolution.com/sitemap.xml");
+    // Google must be able to load the catalogue data and photos the pages need, or it sees an error page (Soft 404)
+    expect(txt).toContain("Allow: /api/catalogue");
+    expect(txt).toContain("Allow: /api/media/");
+    expect(txt).toContain("Disallow: /api/");
     expect(await robots(new Request("https://t.workers.dev/robots.txt"), { ENVIRONMENT: "test" }).text()).toContain("Disallow: /");
   });
 });

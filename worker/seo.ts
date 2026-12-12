@@ -373,6 +373,9 @@ export function robots(request: Request, env?: { ENVIRONMENT?: string; SITE_ORIG
   // the test site (dummy data) must never be indexed by search engines
   if (env?.ENVIRONMENT === "test") return new Response(["User-agent: *", "Disallow: /"].join("\n") + "\n", { headers: { "Content-Type": "text/plain; charset=utf-8", "Cache-Control": "no-store" } });
   const origin = siteOrigin(request, env);
-  const body = ["User-agent: *", "Allow: /", "Disallow: /admin", "Disallow: /account", "Disallow: /api/", "Disallow: /enquiry", `Sitemap: ${origin}/sitemap.xml`].join("\n") + "\n";
+  // Google renders pages like a browser: the app needs /api/catalogue for every product list, and product
+  // photos come from /api/media/. Blocking them made Google see the "couldn't load the catalogue" error (Soft 404).
+  // The longer, more specific Allow lines win over "Disallow: /api/".
+  const body = ["User-agent: *", "Allow: /", "Allow: /api/catalogue", "Allow: /api/media/", "Disallow: /admin", "Disallow: /account", "Disallow: /api/", "Disallow: /enquiry", `Sitemap: ${origin}/sitemap.xml`].join("\n") + "\n";
   return new Response(body, { headers: { "Content-Type": "text/plain; charset=utf-8", "Cache-Control": "public, max-age=3600" } });
 }
