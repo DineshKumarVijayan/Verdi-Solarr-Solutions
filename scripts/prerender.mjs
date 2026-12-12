@@ -72,9 +72,10 @@ const nav = `<nav aria-label="Site"><a href="/">Home</a> · <a href="/products">
 const contact = `<address>VERDI SOLARR SOLUTION, ${esc(BUSINESS.street)}, ${BUSINESS.city} – ${BUSINESS.postal}, ${BUSINESS.region}, India. Phone / WhatsApp: <a href="tel:+918939277997">${BUSINESS.phone}</a>. Email: <a href="mailto:${BUSINESS.email}">${BUSINESS.email}</a>.</address>`;
 const organization = {
   "@context": "https://schema.org",
-  "@type": "Organization",
+  "@type": "LocalBusiness",
   name: BUSINESS.name,
-  ...(SITE_URL ? { url: SITE_URL } : {}),
+  alternateName: ["Verdi Solarr Solution", "Verdi Solarr"],
+  ...(SITE_URL ? { "@id": `${SITE_URL}/#business`, url: `${SITE_URL}/`, logo: `${SITE_URL}/brand/verdi-mark.png` } : {}),
   email: BUSINESS.email,
   telephone: BUSINESS.phone,
   address: { "@type": "PostalAddress", streetAddress: BUSINESS.street, addressLocality: BUSINESS.city, postalCode: BUSINESS.postal, addressRegion: BUSINESS.region, addressCountry: "IN" },
@@ -167,7 +168,7 @@ page("/compare", { title: "Compare solar products", description: "Compare specif
 // ------------------------------------------------------- robots & sitemap
 writeFileSync(
   join(OUT, "robots.txt"),
-  ["User-agent: *", "Allow: /", "Disallow: /admin", "Disallow: /api/", "Disallow: /enquiry", SITE_URL ? `Sitemap: ${SITE_URL}/sitemap.xml` : ""].filter(Boolean).join("\n") + "\n",
+  ["User-agent: *", "Allow: /", "Allow: /api/catalogue", "Allow: /api/media/", "Disallow: /admin", "Disallow: /api/", "Disallow: /enquiry", SITE_URL ? `Sitemap: ${SITE_URL}/sitemap.xml` : ""].filter(Boolean).join("\n") + "\n",
 );
 if (SITE_URL) {
   const today = new Date().toISOString().slice(0, 10);

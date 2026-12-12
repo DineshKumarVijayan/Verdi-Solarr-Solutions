@@ -47,6 +47,9 @@
     // the live domain; the workers.dev address only until the domain is active (remove it then)
     "ADMIN_ALLOWED_HOSTS": "www.verdisolarrsolution.com,verdisolarrsolution.com,verdi-solarr.verdi-solarr.workers.dev",
     "PUBLIC_CACHE_SECONDS": "60",
+    // The one address Google should list. Public pages opened on the root domain or workers.dev get a 301 here
+    // (admin and /api keep working on every host). The test env does not inherit this.
+    "SITE_ORIGIN": "https://www.verdisolarrsolution.com",
     // error alerts (Sentry project verdi-worker); a DSN is public by design. Off when ENVIRONMENT=development.
     "SENTRY_DSN": "https://bcc7115eab987eafccf0251d887df979@o4512481735475201.ingest.us.sentry.io/4512481776762880"
   },
