@@ -8,7 +8,7 @@ import { dashboard, listPrices, priceHistory, updatePrice } from "./admin";
 import { adminChangePassword, adminLogin, adminLogout, assertSameOrigin, requireAdmin, staffHintCookie } from "./auth";
 import * as quotes from "./quotations";
 import { handleCatalogue, revalidate } from "./catalogue";
-import { LIVE_PATHS, livePage, robots, sitemap } from "./seo";
+import { canonicalRedirect, LIVE_PATHS, livePage, robots, sitemap } from "./seo";
 import * as content from "./content";
 import * as bonus from "./bonus";
 import * as loyalty from "./loyalty";
@@ -40,6 +40,8 @@ async function route(request: Request, env: Env, ctx: ExecutionContext): Promise
 
   // ------------------------------------------------- SEO (non-API, see seo.ts)
   if (!path.startsWith("/api/")) {
+    const moved = canonicalRedirect(request, env);
+    if (moved) return moved;
     if (path === "/sitemap.xml") return sitemap(request, env, ctx);
     if (path === "/robots.txt") return robots(request, env);
     if (path.startsWith("/datasheets/") && method === "GET") {
