@@ -17,4 +17,7 @@ export interface Env {
   PASSWORD_PEPPER?: string;
   /** Sentry project DSN for server error alerts (optional: alerts are off without it). */
   SENTRY_DSN?: string;
+  /** The one address search engines should list (e.g. https://www.verdisolarrsolution.com). When set, public pages
+   *  requested on any other host (root domain, workers.dev) get a 301 to it, and canonical/sitemap/robots use it. */
+  SITE_ORIGIN?: string;
 }

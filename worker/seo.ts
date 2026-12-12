@@ -34,6 +34,23 @@ async function catalogue(env: Env, ctx: ExecutionContext): Promise<PublicCatalog
   return data;
 }
 
+/** The address search engines should list: SITE_ORIGIN when set, otherwise the host that was asked. */
+export function siteOrigin(request: Request, env?: { SITE_ORIGIN?: string }): string {
+  return (env?.SITE_ORIGIN ?? "").replace(/\/+$/, "") || new URL(request.url).origin;
+}
+
+/** 301 to the canonical host when a public page is opened on another one (root domain, workers.dev), so
+ *  Google sees one site instead of duplicates. Only GET/HEAD; null = already on the right host. */
+export function canonicalRedirect(request: Request, env: { SITE_ORIGIN?: string; ENVIRONMENT?: string }): Response | null {
+  if (!env.SITE_ORIGIN || env.ENVIRONMENT !== "production") return null;
+  const method = request.method.toUpperCase();
+  if (method !== "GET" && method !== "HEAD") return null;
+  const url = new URL(request.url);
+  const target = new URL(env.SITE_ORIGIN);
+  if (url.host === target.host) return null;
+  return new Response(null, { status: 301, headers: { Location: target.origin + url.pathname + url.search, "Cache-Control": "public, max-age=86400" } });
+}
+
 const esc = (s: string) => s.replace(/&/g, "&amp;").replace(/</g, "&lt;").replace(/>/g, "&gt;").replace(/"/g, "&quot;");
 const absolute = (origin: string, u: string) => (u.startsWith("http") ? u : origin + u);
 
@@ -106,7 +123,21 @@ function contactHtml(cat: PublicCatalogue) {
 }
 function organization(cat: PublicCatalogue, origin: string) {
   const b = business(cat);
-  return { "@context": "https://schema.org", "@type": "Organization", name: BUSINESS, url: origin, email: b.email, telephone: b.phone, address: { "@type": "PostalAddress", streetAddress: b.address.join(", "), addressCountry: "IN" } };
+  // LocalBusiness (a kind of Organization) so Google can match the site to the business name and Chennai address
+  return {
+    "@context": "https://schema.org",
+    "@type": "LocalBusiness",
+    "@id": `${origin}/#business`,
+    name: BUSINESS,
+    alternateName: ["Verdi Solarr Solution", "Verdi Solarr"],
+    url: `${origin}/`,
+    logo: `${origin}/brand/verdi-mark.png`,
+    image: absolute(origin, DEFAULT_IMAGE),
+    email: b.email,
+    telephone: b.phone,
+    address: { "@type": "PostalAddress", streetAddress: b.address.join(", "), addressCountry: "IN" },
+    areaServed: ["Chennai", "Tamil Nadu"],
+  };
 }
 const crumbs = (origin: string, items: [string, string][]) => ({
   "@context": "https://schema.org",
@@ -234,7 +265,7 @@ export async function livePage(request: Request, env: Env, ctx: ExecutionContext
   const url = new URL(request.url);
   let live: Live | null;
   try {
-    live = liveFor(url.pathname.replace(/\/+$/, "") || "/", await catalogue(env, ctx), url.origin);
+    live = liveFor(url.pathname.replace(/\/+$/, "") || "/", await catalogue(env, ctx), siteOrigin(request, env));
   } catch {
     return asset; // never break the page because of SEO extras
   }
@@ -250,7 +281,7 @@ export async function livePage(request: Request, env: Env, ctx: ExecutionContext
     `<meta property="og:title" content="${esc(title)}" />`,
     `<meta property="og:description" content="${esc(live.description)}" />`,
     `<meta property="og:url" content="${esc(live.canonical)}" />`,
-    `<meta property="og:image" content="${esc(live.image ?? absolute(url.origin, DEFAULT_IMAGE))}" />`,
+    `<meta property="og:image" content="${esc(live.image ?? absolute(siteOrigin(request, env), DEFAULT_IMAGE))}" />`,
     live.product ? `<meta property="og:image:alt" content="${esc(live.product.images[0]?.alt ?? live.product.name)}" />` : "",
     `<meta name="twitter:card" content="summary_large_image" />`,
     ...(live.product?.price.sellingPaise != null
@@ -316,10 +347,10 @@ export async function livePage(request: Request, env: Env, ctx: ExecutionContext
 
 /** sitemap.xml = static routes from the build (routes.json) + every live product and category. */
 export async function sitemap(request: Request, env: Env, ctx: ExecutionContext): Promise<Response> {
-  const origin = new URL(request.url).origin;
+  const origin = siteOrigin(request, env);
   const paths = new Set<string>(LIVE_PATHS); // home, all products and the local landing pages
   try {
-    const r = await env.ASSETS.fetch(new Request(`${origin}/routes.json`));
+    const r = await env.ASSETS.fetch(new Request(`${new URL(request.url).origin}/routes.json`));
     if (r.ok) for (const p of (await r.json()) as string[]) if (!/^\/(products|category)\//.test(p)) paths.add(p);
   } catch {
     /* build without routes.json */
@@ -338,10 +369,10 @@ export async function sitemap(request: Request, env: Env, ctx: ExecutionContext)
   return new Response(xml, { headers: { "Content-Type": "application/xml; charset=utf-8", "Cache-Control": "public, max-age=3600" } });
 }
 
-export function robots(request: Request, env?: { ENVIRONMENT?: string }): Response {
+export function robots(request: Request, env?: { ENVIRONMENT?: string; SITE_ORIGIN?: string }): Response {
   // the test site (dummy data) must never be indexed by search engines
   if (env?.ENVIRONMENT === "test") return new Response(["User-agent: *", "Disallow: /"].join("\n") + "\n", { headers: { "Content-Type": "text/plain; charset=utf-8", "Cache-Control": "no-store" } });
-  const origin = new URL(request.url).origin;
+  const origin = siteOrigin(request, env);
   const body = ["User-agent: *", "Allow: /", "Disallow: /admin", "Disallow: /account", "Disallow: /api/", "Disallow: /enquiry", `Sitemap: ${origin}/sitemap.xml`].join("\n") + "\n";
   return new Response(body, { headers: { "Content-Type": "text/plain; charset=utf-8", "Cache-Control": "public, max-age=3600" } });
 }
