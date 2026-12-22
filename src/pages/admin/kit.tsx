@@ -1,6 +1,6 @@
 import { FileSpreadsheet, UploadCloud } from "lucide-react";
 import { useEffect, useRef, useState, type ReactNode } from "react";
-import { ROLE_LABEL, type AdminIdentity } from "../../../shared/types";
+import { ROLE_LABEL, type AdminIdentity, type StaffOption } from "../../../shared/types";
 import { Spinner, useToast } from "../../components/ui";
 import type { Sheet } from "../../lib/xlsx";
 import { api, ApiError } from "../../lib/api";
@@ -177,6 +177,39 @@ export function ExportButton({ name, build, className = "btn-ghost btn-sm max-lg
     >
       {busy ? <Spinner className="size-4" /> : <FileSpreadsheet className="size-4" />} Download Excel
     </button>
+  );
+}
+
+/**
+ * Owner/admin only: show one person's records. Lists every staff member, owners and admins included;
+ * deactivated accounts come last, because their closed records stay with them. `value` is the page's
+ * `owner` filter ("", "me", "none" or a staff id); choosing yourself is the same as the Mine chip.
+ */
+export function StaffFilter({ admin, value, onChange }: { admin: AdminIdentity; value: string; onChange: (owner: string) => void }) {
+  const toast = useToast();
+  const [staff, setStaff] = useState<StaffOption[]>([]);
+  const allowed = canManage(admin);
+  useEffect(() => {
+    if (!allowed) return;
+    api<{ staff: StaffOption[] }>("/api/admin/staff")
+      .then((r) => setStaff(r.staff))
+      .catch((e) => toast(`Couldn’t load the staff names for the filter. ${errorText(e)}`, "error"));
+  }, [allowed]); // eslint-disable-line react-hooks/exhaustive-deps
+  if (!allowed) return null;
+  const selected = value === "me" ? String(admin.id) : value;
+  const option = (x: StaffOption) => (
+    <option key={x.id} value={x.id}>
+      {x.name} ({ROLE_LABEL[x.role]})
+    </option>
+  );
+  const former = staff.filter((x) => !x.isActive);
+  return (
+    <select aria-label="Filter by staff member" className="field max-w-full !w-auto text-sm lg:!py-1.5" value={selected} onChange={(e) => onChange(e.target.value === String(admin.id) ? "me" : e.target.value)} data-testid="staff-filter">
+      <option value="">All staff</option>
+      {value === "none" && <option value="none">Unassigned</option>}
+      {staff.filter((x) => x.isActive).map(option)}
+      {former.length > 0 && <optgroup label="Deactivated accounts">{former.map(option)}</optgroup>}
+    </select>
   );
 }
 

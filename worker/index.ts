@@ -250,6 +250,9 @@ async function adminContent(request: Request, env: Env, admin: AdminIdentity, pa
       if (seg.length === 1 && method === "POST") return json(await content.saveAdminUser(env, admin, null, await body()), { status: 201 });
       if (id && seg.length === 2 && method === "PUT") return json(await content.saveAdminUser(env, admin, id, await body()));
       break;
+    case "staff":
+      if (seg.length === 1 && method === "GET") return json({ staff: await content.listStaffOptions(env, admin) });
+      break;
     case "customers":
       content.requireRole(admin, ["owner", "admin"], "see customer accounts");
       if (seg.length === 1 && method === "GET") return json(await content.listCustomers(env, url));

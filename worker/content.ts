@@ -37,7 +37,7 @@ import {
   type AdminProductDetail,
   type AdminProductListRow,
   type AdminRole,
-  type AdminUserRow,
+  type AdminUserRow, type StaffOption,
   type ClosedReason,
   type EnquiryEvent,
   type EnquirySource,
@@ -744,6 +744,13 @@ export async function listAdminUsers(env: Env): Promise<AdminUserRow[]> {
   }));
 }
 
+/** Owner/admin: every staff member (owners, admins and deactivated accounts included) for the staff filter. Names and roles only. */
+export async function listStaffOptions(env: Env, admin: AdminIdentity): Promise<StaffOption[]> {
+  requireRole(admin, CONTENT_ROLES, "see the staff list");
+  const r = await env.DB.prepare("SELECT AdminId, COALESCE(DisplayName, Email) AS Name, Role, IsActive FROM AdminUsers ORDER BY IsActive DESC, Name COLLATE NOCASE, AdminId").all<{ AdminId: number; Name: string; Role: AdminRole; IsActive: number }>();
+  return r.results.map((x) => ({ id: x.AdminId, name: isPlaceholderEmail(x.Name) ? "Staff" : x.Name, role: x.Role, isActive: x.IsActive === 1 }));
+}
+
 export async function saveAdminUser(env: Env, admin: AdminIdentity, id: number | null, body: unknown) {
   requireRole(admin, ["owner"], "manage admin users");
   const input = parse(AdminUserInputSchema, body);
@@ -1004,20 +1011,28 @@ export async function listEnquiries(env: Env, admin: AdminIdentity, url: URL): P
     binds.push(source);
     where.push(`e.Source = ?${binds.length}`);
   } else if (source === "staff") where.push("e.CreatedByAdminId IS NOT NULL");
-  // responsible staff member: "me", "none" (unassigned) or a staff id
+  // responsible staff member: "me", "none" (unassigned) or a staff id. The stage counts follow it too.
+  const scope: string[] = [];
+  const scopeBinds: unknown[] = [];
+  if (!isManager(admin)) {
+    scopeBinds.push(admin.id);
+    scope.push(`(${OWNER} = ?${scopeBinds.length} OR ${OWNER} IS NULL)`);
+  }
   const owner = url.searchParams.get("owner") ?? url.searchParams.get("staff") ?? "";
-  if (owner === "me") {
-    binds.push(admin.id);
+  if (owner === "none") {
+    where.push(`${OWNER} IS NULL`);
+    scope.push(`${OWNER} IS NULL`);
+  } else if (owner === "me" || /^\d{1,9}$/.test(owner)) {
+    const staffId = owner === "me" ? admin.id : Number(owner);
+    binds.push(staffId);
     where.push(`${OWNER} = ?${binds.length}`);
-  } else if (owner === "none") where.push(`${OWNER} IS NULL`);
-  else if (/^\d{1,9}$/.test(owner)) {
-    binds.push(Number(owner));
-    where.push(`${OWNER} = ?${binds.length}`);
+    scopeBinds.push(staffId);
+    scope.push(`${OWNER} = ?${scopeBinds.length}`);
   }
   const rows = await loadEnquiries<EnqRow>(env, `${ENQ_SELECT} ${where.length ? `WHERE ${where.join(" AND ")}` : ""} ORDER BY e.CreatedAt DESC, e.EnquiryId DESC LIMIT ${url.searchParams.get("export") === "1" ? 5000 : 300}`, binds);
-  const c = isManager(admin)
-    ? await env.DB.prepare("SELECT Status, COUNT(*) AS n FROM Enquiries GROUP BY Status").all<{ Status: string; n: number }>()
-    : await env.DB.prepare("SELECT Status, COUNT(*) AS n FROM Enquiries WHERE AssignedAdminId = ?1 OR AssignedAdminId IS NULL GROUP BY Status").bind(admin.id).all<{ Status: string; n: number }>();
+  const c = await env.DB.prepare(`SELECT e.Status, COUNT(*) AS n FROM Enquiries e ${scope.length ? `WHERE ${scope.join(" AND ")}` : ""} GROUP BY e.Status`)
+    .bind(...scopeBinds)
+    .all<{ Status: string; n: number }>();
   return { rows: rows.map(toAdminEnquiry), counts: Object.fromEntries(c.results.map((x) => [x.Status, x.n])) };
 }
 

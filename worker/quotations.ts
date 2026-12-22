@@ -113,9 +113,11 @@ export async function listQuotations(env: Env, admin: AdminIdentity, url: URL): 
   const status = url.searchParams.get("status") ?? "";
   const where: string[] = [];
   const args: unknown[] = [];
-  // sales staff see their own quotations; owner/admin see all (or only theirs with owner=me)
-  if (!isManager(admin) || url.searchParams.get("owner") === "me") {
-    args.push(admin.id);
+  // sales staff see only their own quotations; owner/admin see all, or one person's (owner=me or a staff id)
+  const owner = url.searchParams.get("owner") ?? "";
+  const ownerId = !isManager(admin) || owner === "me" ? admin.id : /^\d{1,9}$/.test(owner) ? Number(owner) : null;
+  if (ownerId !== null) {
+    args.push(ownerId);
     where.push(`q.OwnerAdminId = ?${args.length}`);
   }
   if (q) {

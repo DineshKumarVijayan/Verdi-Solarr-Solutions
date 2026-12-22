@@ -318,6 +318,14 @@ export interface AdminUserRow {
   lastLoginAt: string | null;
 }
 
+/** One name in the owner/admin "filter by staff member" dropdown (no contact details). */
+export interface StaffOption {
+  id: number;
+  name: string;
+  role: AdminRole;
+  isActive: boolean;
+}
+
 // ------------------------------------------------------------------ customers
 
 export type EnquiryStatus = "new" | "contacted" | "quoted" | "won" | "lost" | "cancelled";
