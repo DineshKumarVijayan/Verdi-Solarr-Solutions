@@ -16,7 +16,7 @@ import { ADMIN_STATUS_LABEL as STATUS_LABEL, STATUS_HINT, STATUS_STYLE } from ".
 import { Accordion, ActionBar, ClampText } from "../../components/mobile/kit";
 import { useAdmin } from "./AdminLayout";
 import { useRefreshOnReturn } from "../../lib/refresh";
-import { canManage, dt, errorText, PageHead, send, ExportButton, FilterNote } from "./kit";
+import { canManage, dt, errorText, PageHead, send, ExportButton, FilterNote, StaffFilter } from "./kit";
 
 export default function Enquiries() {
   const [params, setParams] = useSearchParams();
@@ -151,7 +151,8 @@ export default function Enquiries() {
           </button>
         ))}
       </div>
-      <div className="mt-2 flex flex-wrap gap-2 max-lg:scrollbar-none max-lg:-mx-4 max-lg:flex-nowrap max-lg:overflow-x-auto max-lg:px-4" role="group" aria-label="Who is responsible">
+      <div className="mt-2 lg:flex lg:flex-wrap lg:items-center lg:gap-2">
+      <div className="flex flex-wrap gap-2 max-lg:scrollbar-none max-lg:-mx-4 max-lg:flex-nowrap max-lg:overflow-x-auto max-lg:px-4" role="group" aria-label="Who is responsible">
         {[
           ["", canManage(adminMe) ? "Everyone" : "Mine & unassigned"],
           ["me", "Mine"],
@@ -161,6 +162,12 @@ export default function Enquiries() {
             {l}
           </button>
         ))}
+      </div>
+      {canManage(adminMe) && (
+        <div className="max-lg:mt-2">
+          <StaffFilter admin={adminMe} value={owner} onChange={(v) => set("owner", v)} />
+        </div>
+      )}
       </div>
       {params.get("followup") && (
         <FilterNote
