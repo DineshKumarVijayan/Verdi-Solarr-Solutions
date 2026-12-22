@@ -17,7 +17,7 @@ import { useSite } from "../../lib/site";
 import { useAdmin } from "./AdminLayout";
 import { WhatsAppMenu } from "./WhatsAppMenu";
 import { useRefreshOnReturn } from "../../lib/refresh";
-import { canManage, dt, errorText, PageHead, send, uploadFile, useUnsavedWarning, ExportButton, FilterNote } from "./kit";
+import { canManage, dt, errorText, PageHead, send, uploadFile, useUnsavedWarning, ExportButton, FilterNote, StaffFilter } from "./kit";
 
 const PdfViewer = lazy(() => import("../../components/PdfViewer"));
 import { warmPdfViewer } from "../../lib/pdf-warm";
@@ -115,7 +115,7 @@ function List() {
         ))}
       </div>
       {canManage(admin) && (
-        <div className="mt-2 flex flex-wrap gap-2" role="group" aria-label="Whose quotations">
+        <div className="mt-2 flex flex-wrap items-center gap-2" role="group" aria-label="Whose quotations">
           {[
             ["", "Everyone"],
             ["me", "Mine"],
@@ -124,6 +124,7 @@ function List() {
               {l}
             </button>
           ))}
+          <StaffFilter admin={admin} value={owner} onChange={(v) => set("owner", v)} />
         </div>
       )}
       {params.get("expiring") === "1" && <FilterNote label="Expiring within 3 days (or expired)" onClear={() => set("expiring", "")} />}
@@ -139,7 +140,7 @@ function List() {
       ) : rows.length === 0 ? (
         <div className="mt-10 text-center text-muted">
           <FileText className="mx-auto size-8 text-subtle" />
-          <p className="mt-2">No quotations yet.</p>
+          <p className="mt-2">{params.size > 0 ? "No quotations match." : "No quotations yet."}</p>
         </div>
       ) : (
         <ul className="mt-6 grid gap-3" data-testid="quotation-list">

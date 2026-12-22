@@ -88,7 +88,7 @@ Every enquiry sent from the basket is saved with a reference number (e.g. `VS-26
 
 ### Who is responsible, and moving an enquiry along
 - Every enquiry has a **responsible staff member**. Enquiries a staff member logs are theirs. Website enquiries start **Unassigned**: owner/admin assign them (the *Responsible* box in the enquiry), or any staff member taps **Take this enquiry**.
-- Staff sign in with their own mobile and password. Sales staff see **only their own** enquiries plus unassigned ones they can take, and update only their own; owner and admins see and update all. Use the **Mine / Unassigned** chips.
+- Staff sign in with their own mobile and password. Sales staff see **only their own** enquiries plus unassigned ones they can take, and update only their own; owner and admins see and update all. Use the **Mine / Unassigned** chips. Owner and admins also get a **staff dropdown** next to them: choose any name (owners and admins included) to see only that person's enquiries; the stage counts and *Download Excel* follow the choice.
 - **Stages (one simple path):** **New → Contacted → Quoted → Won**, or **Not won**. Customers see *Received → Contacted → Quoted → Order confirmed* (or *Closed*).
   | Stage | What it means | How it gets there |
   |---|---|---|
@@ -111,7 +111,7 @@ Every enquiry sent from the basket is saved with a reference number (e.g. `VS-26
 **Performance** shows, per staff member and by day, month or year (India time): enquiries, how many were contacted, reached a quotation, were won (with **sales value**) or not won, the win rate, **overdue follow-ups** (right now), and the average days to the first quotation and to closing. It also lists **why enquiries were not won**. Duplicates and wrong entries are left out. Filter by staff member, dates and source (website or staff outreach); **Show as a table** gives exact numbers.
 
 ## Quotations
-Every staff member can prepare quotations under **Quotations**; each quotation belongs to the person who made it. Sales staff see and change only their own; owner and admins see all (filter **Mine / Everyone**) and only they can delete a quotation. On an enquiry, **Create quotation** fills in the customer details and products and links the two.
+Every staff member can prepare quotations under **Quotations**; each quotation belongs to the person who made it. Sales staff see and change only their own; owner and admins see all (filter **Mine / Everyone**, or choose a name in the staff dropdown) and only they can delete a quotation. On an enquiry, **Create quotation** fills in the customer details and products and links the two.
 - **Quotation without an enquiry** (you met or called the customer yourself): **New quotation** asks *How did you reach them?* and needs the customer's **mobile number**. An enquiry is created automatically under your name at *Quoted*, so the sale, your bonus and the customer's points are recorded when the quotation is accepted, and it counts in Performance.
 - Deleting a quotation that is the only one on its enquiry moves the enquiry back to *Contacted*. Accepted quotations cannot be deleted (set the status back first).
 - Accepting is refused if the enquiry is already *Won* (by another quotation or a recorded sale) or closed as *Not won* (reopen it first). If two people press Accept at the same moment, only one is recorded.
